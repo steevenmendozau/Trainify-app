@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '@/theme/tokens';
 
 import { BackButton } from './back-button';
+import { ProgressBar } from './progress-bar';
 
 type Props = {
   children: ReactNode;
@@ -17,9 +18,13 @@ type Props = {
   showBack?: boolean;
   /** Acción del botón atrás; por defecto vuelve a la pantalla anterior */
   onBack?: () => void;
+  /** Barra de progreso del onboarding junto al botón atrás */
+  progress?: { step: number; total: number };
+  /** Separación entre el encabezado y el contenido (Figma: 68 en auth, 62 en onboarding) */
+  bodyOffset?: number;
 };
 
-export function AuthScreen({ children, footer, showBack = true, onBack }: Props) {
+export function AuthScreen({ children, footer, showBack = true, onBack, progress, bodyOffset = 68 }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -41,8 +46,11 @@ export function AuthScreen({ children, footer, showBack = true, onBack }: Props)
             styles.content,
             { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 8 },
           ]}>
-          <View style={styles.header}>{showBack && <BackButton onPress={onBack} />}</View>
-          <View style={styles.body}>{children}</View>
+          <View style={styles.header}>
+            {showBack && <BackButton onPress={onBack} />}
+            {progress && <ProgressBar {...progress} />}
+          </View>
+          <View style={{ marginTop: bodyOffset }}>{children}</View>
           <View style={styles.spacer} />
           {footer && <View style={styles.footer}>{footer}</View>}
         </ScrollView>
@@ -56,9 +64,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 362, opacity: 0.18 },
   content: { flexGrow: 1, paddingHorizontal: spacing.screenX },
-  header: { height: 32 },
-  // Figma: el contenido arranca ~68 px debajo del botón atrás
-  body: { marginTop: 68 },
+  header: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 16 },
   spacer: { flexGrow: 1, minHeight: 32 },
   footer: { gap: 33, alignItems: 'center' },
 });

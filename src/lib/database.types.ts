@@ -130,9 +130,12 @@ export type Database = {
       }
       playlists: {
         Row: {
+          cover_url: string | null
           created_at: string
           description: string | null
+          goal: string | null
           id: string
+          level: string | null
           name: string
           owner_id: string
           source_playlist_id: string | null
@@ -140,9 +143,12 @@ export type Database = {
           visibility: string
         }
         Insert: {
+          cover_url?: string | null
           created_at?: string
           description?: string | null
+          goal?: string | null
           id?: string
+          level?: string | null
           name: string
           owner_id?: string
           source_playlist_id?: string | null
@@ -150,9 +156,12 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          cover_url?: string | null
           created_at?: string
           description?: string | null
+          goal?: string | null
           id?: string
+          level?: string | null
           name?: string
           owner_id?: string
           source_playlist_id?: string | null
@@ -326,6 +335,7 @@ export type Database = {
       user_profiles: {
         Row: {
           bio: string | null
+          birth_year: number | null
           created_at: string
           display_name: string | null
           equipment: string[]
@@ -334,6 +344,9 @@ export type Database = {
           level: string
           onboarding_completed_at: string | null
           photo_url: string | null
+          session_minutes: number | null
+          sex: string | null
+          training_days_per_week: number | null
           updated_at: string
           user_id: string
           username: string
@@ -341,6 +354,7 @@ export type Database = {
         }
         Insert: {
           bio?: string | null
+          birth_year?: number | null
           created_at?: string
           display_name?: string | null
           equipment?: string[]
@@ -349,6 +363,9 @@ export type Database = {
           level?: string
           onboarding_completed_at?: string | null
           photo_url?: string | null
+          session_minutes?: number | null
+          sex?: string | null
+          training_days_per_week?: number | null
           updated_at?: string
           user_id: string
           username: string
@@ -356,6 +373,7 @@ export type Database = {
         }
         Update: {
           bio?: string | null
+          birth_year?: number | null
           created_at?: string
           display_name?: string | null
           equipment?: string[]
@@ -364,6 +382,9 @@ export type Database = {
           level?: string
           onboarding_completed_at?: string | null
           photo_url?: string | null
+          session_minutes?: number | null
+          sex?: string | null
+          training_days_per_week?: number | null
           updated_at?: string
           user_id?: string
           username?: string
@@ -430,7 +451,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      playlist_summaries: {
+        Row: {
+          cover_thumb_url: string | null
+          cover_url: string | null
+          description: string | null
+          est_minutes: number | null
+          exercise_count: number | null
+          goal: string | null
+          id: string | null
+          level: string | null
+          muscle_groups: string[] | null
+          name: string | null
+          owner_id: string | null
+          updated_at: string | null
+          visibility: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       duplicate_playlist: {
@@ -495,6 +533,30 @@ export type Database = {
           session_id: string
         }[]
       }
+      get_my_routines: {
+        Args: { p_limit?: number }
+        Returns: {
+          cover_url: string
+          est_minutes: number
+          exercise_count: number
+          exercises_done: number
+          muscle_groups: string[]
+          name: string
+          playlist_id: string
+          remaining_minutes: number
+          session_id: string
+        }[]
+      }
+      get_public_profiles: {
+        Args: { p_ids: string[] }
+        Returns: {
+          display_name: string
+          photo_url: string
+          user_id: string
+          username: string
+        }[]
+      }
+      get_streak: { Args: { p_tz?: string }; Returns: number }
       is_username_available: { Args: { p_username: string }; Returns: boolean }
       recommend_exercises: {
         Args: { p_limit?: number }
@@ -508,6 +570,22 @@ export type Database = {
           reason: string
           score: number
           thumbnail_url: string
+        }[]
+      }
+      recommend_playlists: {
+        Args: { p_limit?: number }
+        Returns: {
+          cover_thumb_url: string
+          cover_url: string
+          est_minutes: number
+          exercise_count: number
+          goal: string
+          id: string
+          level: string
+          muscle_groups: string[]
+          name: string
+          owner_id: string
+          score: number
         }[]
       }
       reorder_playlist_items: {

@@ -1,4 +1,10 @@
-import { HankenGrotesk_800ExtraBold } from '@expo-google-fonts/hanken-grotesk';
+import { Geist_400Regular, Geist_600SemiBold } from '@expo-google-fonts/geist';
+import { GeistMono_600SemiBold } from '@expo-google-fonts/geist-mono';
+import {
+  HankenGrotesk_400Regular,
+  HankenGrotesk_500Medium,
+  HankenGrotesk_800ExtraBold,
+} from '@expo-google-fonts/hanken-grotesk';
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from '@expo-google-fonts/inter';
 import { SpecialGothicExpandedOne_400Regular } from '@expo-google-fonts/special-gothic-expanded-one';
 import { useFonts } from 'expo-font';
@@ -21,10 +27,16 @@ function RootNavigator() {
   const { session, profile, initializing } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     [fontFamilies.clashSemibold]: require('@/assets/fonts/ClashGrotesk-Semibold.ttf'),
+    [fontFamilies.clashMedium]: require('@/assets/fonts/ClashGrotesk-Medium.ttf'),
     Inter_400Regular,
     Inter_500Medium,
     Inter_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
     HankenGrotesk_800ExtraBold,
+    Geist_400Regular,
+    Geist_600SemiBold,
+    GeistMono_600SemiBold,
     SpecialGothicExpandedOne_400Regular,
   });
 
@@ -46,7 +58,7 @@ function RootNavigator() {
       </Stack.Protected>
       {/* Con sesión pero sin objetivos elegidos */}
       <Stack.Protected guard={signedIn && !onboarded}>
-        <Stack.Screen name="onboarding/goal" />
+        <Stack.Screen name="onboarding" />
       </Stack.Protected>
       {/* App principal */}
       <Stack.Protected guard={signedIn && onboarded}>

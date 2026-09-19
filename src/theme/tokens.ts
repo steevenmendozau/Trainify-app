@@ -22,10 +22,16 @@ export const colors = {
 // Nombres de familia tal como se registran en useFonts (src/app/_layout.tsx)
 export const fontFamilies = {
   clashSemibold: 'ClashGrotesk-Semibold',
+  clashMedium: 'ClashGrotesk-Medium',
   interRegular: 'Inter_400Regular',
   interMedium: 'Inter_500Medium',
   interBold: 'Inter_700Bold',
+  hankenRegular: 'HankenGrotesk_400Regular',
+  hankenMedium: 'HankenGrotesk_500Medium',
   hankenExtraBold: 'HankenGrotesk_800ExtraBold',
+  geistRegular: 'Geist_400Regular',
+  geistSemiBold: 'Geist_600SemiBold',
+  geistMonoSemiBold: 'GeistMono_600SemiBold',
   specialGothic: 'SpecialGothicExpandedOne_400Regular',
 } as const;
 
@@ -40,9 +46,19 @@ export const typography = {
   bodySmRegular: { fontFamily: fontFamilies.interRegular, fontSize: 13, lineHeight: 16, letterSpacing: -0.13 },
   bodySmMedium: { fontFamily: fontFamilies.interMedium, fontSize: 13, lineHeight: 16, letterSpacing: -0.13 },
   button: { fontFamily: fontFamilies.hankenExtraBold, fontSize: 16.5 },
+  // Home (Figma 210:255)
+  sectionTitle: { fontFamily: fontFamilies.clashSemibold, fontSize: 22, letterSpacing: -0.5 },
+  sectionAction: { fontFamily: fontFamilies.clashMedium, fontSize: 13 },
+  cardTitleLg: { fontFamily: fontFamilies.clashSemibold, fontSize: 20, lineHeight: 22 },
+  cardTitleMd: { fontFamily: fontFamilies.clashSemibold, fontSize: 18, lineHeight: 20 },
+  cardTitleSm: { fontFamily: fontFamilies.clashSemibold, fontSize: 15, letterSpacing: -0.2 },
+  cardSubtitle: { fontFamily: fontFamilies.hankenRegular, fontSize: 14 },
+  meta: { fontFamily: fontFamilies.geistRegular, fontSize: 13 },
+  overline: { fontFamily: fontFamilies.geistMonoSemiBold, fontSize: 12, letterSpacing: 2 },
 } as const;
 
 export const radii = {
+  xs: 8,
   sm: 12,
   md: 14,
   lg: 16,

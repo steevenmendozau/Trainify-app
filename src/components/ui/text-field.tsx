@@ -2,27 +2,31 @@
 // Si `secure` es true muestra el botón del ojo para ver/ocultar la contraseña.
 import { Image, type ImageSource } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, radii, typography } from '@/theme/tokens';
 
 type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
-  icon: ImageSource | number;
+  icon?: ImageSource | number;
+  /** Unidad a la derecha del valor (cm, kg, años…) */
+  suffix?: string;
   /** Algunos íconos del diseño van atenuados (Registro usa 56 % de opacidad) */
   iconOpacity?: number;
   secure?: boolean;
   error?: string;
 };
 
-export function TextField({ icon, iconOpacity = 1, secure = false, error, ...inputProps }: Props) {
+export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error, ...inputProps }: Props) {
   const [hidden, setHidden] = useState(true);
 
   return (
     <View style={styles.wrapper}>
       <View style={[styles.field, !!error && styles.fieldError]}>
-        <View style={styles.iconBox}>
-          <Image source={icon} style={[styles.icon, { opacity: iconOpacity }]} contentFit="contain" />
-        </View>
+        {icon !== undefined && (
+          <View style={styles.iconBox}>
+            <Image source={icon} style={[styles.icon, { opacity: iconOpacity }]} contentFit="contain" />
+          </View>
+        )}
         <TextInput
           placeholderTextColor={colors.neutral500}
           selectionColor={colors.primary500}
@@ -30,6 +34,7 @@ export function TextField({ icon, iconOpacity = 1, secure = false, error, ...inp
           style={styles.input}
           {...inputProps}
         />
+        {!!suffix && <Text style={styles.suffix}>{suffix}</Text>}
         {secure && (
           <Pressable
             accessibilityRole="button"
@@ -68,10 +73,14 @@ const styles = StyleSheet.create({
   eyeActive: { opacity: 0.5 },
   input: {
     flex: 1,
+    minWidth: 0, // en web el <input> tiene ancho mínimo propio y empujaría el sufijo fuera del campo
+    // web: sin el borde de enfoque del navegador (el campo ya marca errores con borde rojo)
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
     ...typography.bodyMdRegular,
     color: colors.neutral100,
     paddingVertical: 1,
     paddingHorizontal: 2,
   },
+  suffix: { ...typography.bodyMdMedium, color: colors.neutral400 },
   error: { ...typography.bodySmMedium, color: colors.primary300, paddingHorizontal: 4 },
 });

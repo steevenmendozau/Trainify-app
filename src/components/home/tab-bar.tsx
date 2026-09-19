@@ -1,0 +1,88 @@
+// Barra de navegación flotante (Figma 210:458): píldora 335 px, fondo Neutral/800, radio 66,
+// borde superior 12 % blanco, botón central "+" rojo 50×38. Íconos activos en blanco, inactivos en gris.
+import { Image } from 'expo-image';
+import type Tabs from 'expo-router/js-tabs';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { colors } from '@/theme/tokens';
+
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+const ICONS: Record<string, { source: number; width: number; height: number; label: string }> = {
+  home: { source: require('@/assets/figma/tab-home.svg'), width: 24, height: 24, label: 'Inicio' },
+  library: { source: require('@/assets/figma/tab-library.svg'), width: 20.4, height: 20.4, label: 'Biblioteca' },
+  create: { source: require('@/assets/figma/tab-plus.svg'), width: 24, height: 24, label: 'Crear rutina' },
+  agenda: { source: require('@/assets/figma/tab-calendar.svg'), width: 20, height: 20.25, label: 'Agenda' },
+  profile: { source: require('@/assets/figma/tab-profile.svg'), width: 15.5, height: 18.5, label: 'Perfil' },
+};
+
+export const TAB_BAR_HEIGHT = 71;
+
+export function TabBar({ state, navigation }: TabBarProps) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={[styles.wrapper, { bottom: Math.max(insets.bottom - 8, 16) }]} pointerEvents="box-none">
+      <View style={styles.bar} accessibilityRole="tablist">
+        {state.routes.map((route, index) => {
+          const icon = ICONS[route.name];
+          if (!icon) return null;
+          const focused = state.index === index;
+          const onPress = () => {
+            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+          };
+          const isCreate = route.name === 'create';
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={icon.label}
+              accessibilityState={{ selected: focused }}
+              onPress={onPress}
+              hitSlop={8}
+              style={({ pressed }) => [isCreate ? styles.create : styles.item, pressed && styles.pressed]}>
+              <Image
+                source={icon.source}
+                style={{ width: icon.width, height: icon.height }}
+                // Los SVG inactivos vienen en gris (#575757); el activo se pinta blanco
+                tintColor={isCreate ? undefined : focused ? colors.neutral50 : colors.neutral500}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
+  bar: {
+    width: '100%',
+    maxWidth: 335,
+    backgroundColor: colors.neutral800,
+    borderRadius: 66,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSocial,
+    paddingTop: 17,
+    paddingBottom: 16,
+    paddingHorizontal: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  item: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  create: {
+    width: 50,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: colors.primary500,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.7 },
+});
