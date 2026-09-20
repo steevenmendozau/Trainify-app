@@ -85,8 +85,7 @@ export default function PlaylistDetailScreen() {
       message: `Mira la rutina "${detail?.summary.name}" en Trainify: trainify://playlist/${id}`,
     }).catch(() => {});
 
-  // El reproductor (Figma 102:1797) es la siguiente pantalla
-  const onStart = () => notify('Próximamente', 'El modo reproducción es la siguiente pantalla que implementaremos.');
+  const onStart = () => router.push(`/session/${id}`);
 
   if (!detail) {
     return (

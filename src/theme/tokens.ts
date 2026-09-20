@@ -10,6 +10,7 @@ export const colors = {
   neutral200: '#E6E6E6', // Neutral/200
   neutral400: '#A5A5A5', // Neutral/400 — subtítulos
   neutral500: '#575757', // Neutral/500 — placeholders
+  neutral700: '#292929', // Neutral/700 — botones dentro de tarjetas
   neutral800: '#1A1A1A', // Neutral/800 — campos y tarjetas
   neutral900: '#050505', // Neutral/900 — fondo
   white: '#E9E9E9', // Principales/White

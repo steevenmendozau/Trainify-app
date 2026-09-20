@@ -581,6 +581,14 @@ export type Database = {
           saves: number
         }[]
       }
+      get_previous_sets: {
+        Args: { p_exercise_id: string }
+        Returns: {
+          reps_done: number
+          set_number: number
+          weight_kg: number
+        }[]
+      }
       get_public_profiles: {
         Args: { p_ids: string[] }
         Returns: {
@@ -588,6 +596,15 @@ export type Database = {
           photo_url: string
           user_id: string
           username: string
+        }[]
+      }
+      get_session_summary: {
+        Args: { p_session_id: string }
+        Returns: {
+          duration_sec: number
+          records: Json
+          total_sets: number
+          volume_kg: number
         }[]
       }
       get_streak: { Args: { p_tz?: string }; Returns: number }
