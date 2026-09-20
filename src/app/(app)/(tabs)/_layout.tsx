@@ -1,0 +1,19 @@
+import Tabs from 'expo-router/js-tabs';
+
+import { TabBar } from '@/components/home/tab-bar';
+import { colors } from '@/theme/tokens';
+
+export default function AppLayout() {
+  return (
+    <Tabs
+      initialRouteName="home"
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.neutral900 } }}>
+      <Tabs.Screen name="home" />
+      <Tabs.Screen name="library" />
+      <Tabs.Screen name="create" />
+      <Tabs.Screen name="agenda" />
+      <Tabs.Screen name="profile" />
+    </Tabs>
+  );
+}

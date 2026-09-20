@@ -17,8 +17,13 @@ export const authRepository = {
     return supabase.auth.signInWithPassword({ email, password });
   },
 
-  signOut() {
-    return supabase.auth.signOut();
+  signOut(scope: 'global' | 'local' = 'global') {
+    return supabase.auth.signOut({ scope });
+  },
+
+  /** Valida el token contra el servidor (a diferencia de getSession, que solo lee el almacenamiento). */
+  getUser() {
+    return supabase.auth.getUser();
   },
 
   resetPassword(email: string) {

@@ -33,8 +33,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     authRepository.getSession().then(async ({ data }) => {
-      setSession(data.session);
-      await loadProfile(data.session);
+      let current = data.session;
+      // La sesión guardada puede ser de una cuenta que ya no existe (borrada desde otro
+      // dispositivo o por un administrador): el JWT sigue siendo válido hasta que expira,
+      // así que se confirma con el servidor. Sin conexión se conserva la sesión (modo offline).
+      if (current) {
+        const { error } = await authRepository.getUser();
+        if (error && (error.status === 401 || error.status === 403 || error.code === 'user_not_found')) {
+          await authRepository.signOut('local');
+          current = null;
+        }
+      }
+      setSession(current);
+      await loadProfile(current);
       setInitializing(false);
     });
 

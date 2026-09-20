@@ -1,0 +1,308 @@
+// Detalle de rutina — Figma 210:529 (CU-09/RF-10: duplicar; RF-19: guardar/copiar).
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '@/components/home/avatar';
+import { BackButton } from '@/components/ui/back-button';
+import { BlockRow } from '@/components/playlist/block-row';
+import { CircleButton } from '@/components/playlist/circle-button';
+import { OwnerTag } from '@/components/home/owner-tag';
+import { Button } from '@/components/ui/button';
+import { muscleList } from '@/lib/labels';
+import { notify } from '@/lib/notify';
+import { useAuth } from '@/providers/auth-provider';
+import { playlistDetailService, type PlaylistDetail } from '@/services/playlist-detail.service';
+import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+
+const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
+
+export default function PlaylistDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const { session } = useAuth();
+  const userId = session!.user.id;
+
+  const [detail, setDetail] = useState<PlaylistDetail | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'save' | 'copy' | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setError(null);
+      setDetail(await playlistDetailService.load(id, userId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo cargar la rutina.');
+    }
+  }, [id, userId]);
+
+  useEffect(() => {
+    setDetail(null);
+    load();
+  }, [load]);
+
+  // Al abrir otra rutina desde "También te puede gustar" (o en web, al venir del Home) empezar arriba
+  useEffect(() => {
+    if (detail) scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [detail?.summary.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onToggleSave = async () => {
+    if (!detail) return;
+    setBusy('save');
+    try {
+      const saved = await playlistDetailService.toggleSave(id, userId, detail.stats.saved_by_me);
+      setDetail({
+        ...detail,
+        stats: { ...detail.stats, saved_by_me: saved, saves: detail.stats.saves + (saved ? 1 : -1) },
+      });
+    } catch (err) {
+      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onDuplicate = async () => {
+    setBusy('copy');
+    try {
+      const newId = await playlistDetailService.duplicate(id);
+      notify('Rutina duplicada', 'Se guardó una copia en tu biblioteca. Puedes editarla sin afectar la original.', () =>
+        router.replace(`/playlist/${newId}`),
+      );
+    } catch (err) {
+      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onShare = () =>
+    Share.share({
+      message: `Mira la rutina "${detail?.summary.name}" en Trainify: trainify://playlist/${id}`,
+    }).catch(() => {});
+
+  // El reproductor (Figma 102:1797) es la siguiente pantalla
+  const onStart = () => notify('Próximamente', 'El modo reproducción es la siguiente pantalla que implementaremos.');
+
+  if (!detail) {
+    return (
+      <View style={[styles.root, styles.center]}>
+        <View style={[styles.back, { top: insets.top + 16 }]}>
+          <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        </View>
+        {error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+            <Button title="Reintentar" variant="ghost" onPress={load} />
+          </View>
+        ) : (
+          <ActivityIndicator color={colors.primary500} />
+        )}
+      </View>
+    );
+  }
+
+  const { summary, blocks, stats, owners } = detail;
+  const owner = owners[summary.owner_id!];
+  let exerciseNumber = 0;
+
+  return (
+    <View style={styles.root}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[colors.primary500, colors.neutral900]}
+        locations={[0.256, 0.999]}
+        style={styles.glow}
+      />
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 40 }}>
+        <View style={styles.backRow}>
+          <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        </View>
+
+        {/* Portada, título y autor */}
+        <View style={styles.hero}>
+          <View style={styles.cover}>
+            {summary.cover_url && (
+              <Image source={{ uri: summary.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            )}
+          </View>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title} accessibilityRole="header">
+              {summary.name}
+            </Text>
+            {owner && (
+              <View style={styles.ownerRow}>
+                <Avatar name={owner.display_name || owner.username} photoUrl={owner.photo_url} size={20} />
+                <Text style={styles.owner}>@{owner.username}</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Duración · ejercicios · veces guardada */}
+          <View style={styles.stats}>
+            <Stat icon={require('@/assets/figma/icon-clock.svg')} label={`${summary.est_minutes} min`} />
+            <Stat icon={require('@/assets/figma/icon-dumbbell.svg')} label={`${summary.exercise_count} ejercicios`} />
+            <Stat icon={require('@/assets/figma/icon-heart-sm.svg')} label={compact(stats.saves)} a11y={`${stats.saves} guardados`} />
+          </View>
+        </View>
+
+        {/* Acciones */}
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onStart}
+            style={({ pressed }) => [styles.start, pressed && styles.pressed]}>
+            <Image source={require('@/assets/figma/icon-play-sm.svg')} style={styles.startIcon} />
+            <Text style={styles.startText}>Empezar</Text>
+          </Pressable>
+          {!detail.isOwn && (
+            <CircleButton
+              icon={require('@/assets/figma/icon-heart.svg')}
+              label={stats.saved_by_me ? 'Quitar de guardadas' : 'Guardar rutina'}
+              active={stats.saved_by_me}
+              loading={busy === 'save'}
+              onPress={onToggleSave}
+            />
+          )}
+          <CircleButton
+            icon={require('@/assets/figma/icon-copy.svg')}
+            label="Duplicar en mi biblioteca"
+            loading={busy === 'copy'}
+            onPress={onDuplicate}
+          />
+          <CircleButton icon={require('@/assets/figma/icon-share.svg')} label="Compartir" onPress={onShare} />
+        </View>
+
+        {/* Bloques */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Ejercicios</Text>
+            <Text style={styles.sectionMeta}>{detail.totalSets} series totales</Text>
+          </View>
+          <View style={styles.blocks}>
+            {blocks.map((b) => {
+              if (b.kind === 'EXERCISE') exerciseNumber += 1;
+              return (
+                <BlockRow
+                  key={b.id}
+                  block={b}
+                  index={b.kind === 'EXERCISE' ? exerciseNumber : 0}
+                  onPress={() => notify('Próximamente', 'El detalle de ejercicio es una de las siguientes pantallas.')}
+                />
+              );
+            })}
+          </View>
+        </View>
+
+        {/* También te puede gustar */}
+        {detail.related.length > 0 && (
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, styles.padded]}>También te puede gustar</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.relatedRow}>
+              {detail.related.map((p) => (
+                <Pressable
+                  key={p.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={p.name ?? 'Rutina'}
+                  onPress={() => router.push(`/playlist/${p.id}`)}
+                  style={({ pressed }) => [styles.related, pressed && styles.pressed]}>
+                  <View style={styles.relatedImage}>
+                    {(p.cover_thumb_url ?? p.cover_url) && (
+                      <Image source={{ uri: p.cover_thumb_url ?? p.cover_url! }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    )}
+                  </View>
+                  <View style={styles.relatedTexts}>
+                    <View style={styles.relatedTitleBlock}>
+                      <Text style={styles.relatedTitle} numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      <Text style={styles.relatedSubtitle} numberOfLines={1}>
+                        {muscleList(p.muscle_groups)}
+                      </Text>
+                    </View>
+                    <OwnerTag owner={owners[p.owner_id!]} />
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Stat({ icon, label, a11y }: { icon: number; label: string; a11y?: string }) {
+  return (
+    <View style={styles.stat} accessible accessibilityLabel={a11y ?? label}>
+      <Image source={icon} style={styles.statIcon} />
+      <Text style={styles.statText}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.neutral900 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', left: spacing.screenX },
+  // Figma 210:530: 605 px, 18 %, casi vertical (179.9°), #FF144E 25.6 % → #050505
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 605, opacity: 0.18 },
+  backRow: { paddingHorizontal: spacing.screenX, height: 32 },
+  hero: { alignItems: 'center', marginTop: 9 },
+  cover: { width: 202, height: 202, borderRadius: radii.sm, overflow: 'hidden', backgroundColor: '#FAFAFA' },
+  titleBlock: { marginTop: 20, width: 260, gap: 8, alignItems: 'center' },
+  title: { ...typography.displayXL, color: colors.neutral50, textAlign: 'center' },
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  owner: { ...typography.bodyMdMedium, color: colors.neutral400 },
+  stats: { flexDirection: 'row', gap: 16, marginTop: 18 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  statIcon: { width: 14, height: 14 },
+  statText: { ...typography.bodyMdRegular, color: colors.neutral50 },
+  actions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 32,
+    paddingHorizontal: spacing.screenX,
+    alignItems: 'center',
+  },
+  start: {
+    flex: 1,
+    height: 44,
+    borderRadius: 38,
+    backgroundColor: colors.primary500,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  startIcon: { width: 14, height: 14 },
+  startText: { fontFamily: fontFamilies.clashSemibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.neutral50 },
+  pressed: { opacity: 0.85 },
+  section: { marginTop: 32, gap: 24 },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.screenX,
+  },
+  sectionTitle: { fontFamily: fontFamilies.clashSemibold, fontSize: 20, lineHeight: 24, letterSpacing: -0.2, color: colors.neutral50 },
+  sectionMeta: { ...typography.bodySmRegular, color: colors.neutral500 },
+  padded: { paddingHorizontal: spacing.screenX },
+  blocks: { gap: 18, paddingHorizontal: spacing.screenX },
+  relatedRow: { paddingHorizontal: spacing.screenX, gap: 16 },
+  related: { width: 160, gap: 20 },
+  relatedImage: { width: 160, height: 160, borderRadius: radii.xs, overflow: 'hidden', backgroundColor: '#FAFAFA' },
+  relatedTexts: { gap: 12 },
+  relatedTitleBlock: { gap: 2 },
+  relatedTitle: { fontFamily: fontFamilies.clashSemibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.neutral50 },
+  relatedSubtitle: { ...typography.bodySmRegular, color: colors.neutral400 },
+  errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
+  errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
+});

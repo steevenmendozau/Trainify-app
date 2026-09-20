@@ -21,8 +21,9 @@ import { useAuth } from '@/providers/auth-provider';
 import { homeService, type HomeData } from '@/services/home.service';
 import { colors, fontFamilies, spacing, typography } from '@/theme/tokens';
 
-// El detalle de rutina y el reproductor son los siguientes pasos
-const openPlaylist = () => notify('Próximamente', 'El detalle de rutina es la siguiente pantalla que implementaremos.');
+const openPlaylist = (id: string | null) => id && router.push(`/playlist/${id}`);
+// Las pantallas de categorías y "ver todo" llegan con la Biblioteca
+const comingSoon = () => notify('Próximamente', 'Esta lista completa llegará con la Biblioteca.');
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -89,23 +90,23 @@ export default function HomeScreen() {
                 {data.routines.length === 0 ? (
                   <EmptyRoutineCard onPress={() => router.navigate('/create')} />
                 ) : (
-                  data.routines.map((r) => <RoutineCard key={r.playlist_id} routine={r} onPress={openPlaylist} />)
+                  data.routines.map((r) => <RoutineCard key={r.playlist_id} routine={r} onPress={() => openPlaylist(r.playlist_id)} />)
                 )}
               </Carousel>
             </Section>
 
             {data.category && (
-              <Section title={data.category.label} action="Ver Categorías" onAction={openPlaylist}>
+              <Section title={data.category.label} action="Ver Categorías" onAction={comingSoon}>
                 <Carousel gap={16}>
                   {data.category.items.map((p) => (
-                    <PlaylistCard key={p.id} playlist={p} owner={data.owners[p.owner_id!]} onPress={openPlaylist} />
+                    <PlaylistCard key={p.id} playlist={p} owner={data.owners[p.owner_id!]} onPress={() => openPlaylist(p.id)} />
                   ))}
                 </Carousel>
               </Section>
             )}
 
             {data.forYou.length > 0 && (
-              <Section title="Exclusivo para ti" action="Ver Categorías" onAction={openPlaylist}>
+              <Section title="Exclusivo para ti" action="Ver Categorías" onAction={comingSoon}>
                 <Carousel gap={14}>
                   {data.forYou.map((p) => (
                     <PlaylistCard
@@ -113,7 +114,7 @@ export default function HomeScreen() {
                       variant="wide"
                       playlist={p}
                       owner={data.owners[p.owner_id!]}
-                      onPress={openPlaylist}
+                      onPress={() => openPlaylist(p.id)}
                     />
                   ))}
                 </Carousel>
@@ -121,15 +122,15 @@ export default function HomeScreen() {
             )}
 
             {data.community.length > 0 && (
-              <Section title="De la comunidad" action="Ver todo" onAction={openPlaylist}>
+              <Section title="De la comunidad" action="Ver todo" onAction={comingSoon}>
                 <View style={styles.list}>
                   {data.community.map((p) => (
                     <PlaylistRow
                       key={p.id}
                       playlist={p}
                       owner={data.owners[p.owner_id!]}
-                      onPress={openPlaylist}
-                      onPlay={openPlaylist}
+                      onPress={() => openPlaylist(p.id)}
+                      onPlay={() => openPlaylist(p.id)}
                     />
                   ))}
                 </View>

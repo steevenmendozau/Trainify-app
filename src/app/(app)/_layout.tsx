@@ -1,19 +1,14 @@
-import Tabs from 'expo-router/js-tabs';
+// Stack de la app principal: las pestañas y, encima de ellas, pantallas de detalle
+// (se abren sin la barra inferior, como en Spotify).
+import { Stack } from 'expo-router';
 
-import { TabBar } from '@/components/home/tab-bar';
 import { colors } from '@/theme/tokens';
 
 export default function AppLayout() {
   return (
-    <Tabs
-      initialRouteName="home"
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.neutral900 } }}>
-      <Tabs.Screen name="home" />
-      <Tabs.Screen name="library" />
-      <Tabs.Screen name="create" />
-      <Tabs.Screen name="agenda" />
-      <Tabs.Screen name="profile" />
-    </Tabs>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.neutral900 } }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="playlist/[id]" />
+    </Stack>
   );
 }
