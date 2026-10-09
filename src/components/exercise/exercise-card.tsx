@@ -10,18 +10,23 @@ type Props = {
   exercise: ExerciseCardData;
   width: number;
   onPress?: () => void;
+  /** Modo selección del editor: undefined = tarjeta normal; true/false = seleccionable con check */
+  selected?: boolean;
 };
 
-export function ExerciseCard({ exercise, width, onPress }: Props) {
+export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
   const image = exercise.thumbnail_url ?? exercise.media_url;
+  const selectable = selected !== undefined;
 
   return (
     <Pressable
-      accessibilityRole="button"
+      // Seleccionable: la tarjeta entera es la casilla; el check es solo un indicador visual
+      accessibilityRole={selectable ? 'checkbox' : 'button'}
+      accessibilityState={selectable ? { checked: selected } : undefined}
       accessibilityLabel={`${exercise.name}, ${exercise.difficultyLabel}, ${exercise.muscleLabel}`}
       onPress={onPress}
       style={({ pressed }) => [{ width }, styles.card, pressed && styles.pressed]}>
-      <View style={[styles.image, { height: width }]}>
+      <View style={[styles.image, { height: width }, selected && styles.imageSelected]}>
         {image ? (
           <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         ) : (
@@ -30,6 +35,11 @@ export function ExerciseCard({ exercise, width, onPress }: Props) {
         {exercise.isCustom && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>Tuyo</Text>
+          </View>
+        )}
+        {selectable && (
+          <View style={[styles.check, selected && styles.checkOn]}>
+            {selected && <Image source={require('@/assets/figma/icon-check-sm.svg')} style={styles.checkIcon} tintColor={colors.neutral50} />}
           </View>
         )}
       </View>
@@ -60,7 +70,24 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  imageSelected: { borderWidth: 2, borderColor: colors.primary500 },
   placeholder: { width: 28, height: 28, opacity: 0.6 },
+  check: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.neutral50,
+    backgroundColor: colors.neutral900,
+    opacity: 0.85,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: colors.primary500, borderColor: colors.primary500, opacity: 1 },
+  checkIcon: { width: 13, height: 13 },
   badge: {
     position: 'absolute',
     top: 8,

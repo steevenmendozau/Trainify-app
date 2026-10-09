@@ -1,19 +1,24 @@
 // Banco de ejercicios con buscador y filtros (RF-04, RF-05; CU-05). Sin frame en Figma:
 // sigue el sistema del Home (grilla de tarjetas square) y el SRS §10.2.
+// Con ?mode=pick lo abre el editor de rutinas (RF-08): las tarjetas se marcan en vez de abrir el
+// detalle, y "Agregar (N)" devuelve la selección por el canal exercise-picker.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExerciseCard } from '@/components/exercise/exercise-card';
+import { PICK_BAR_HEIGHT, PickBar } from '@/components/exercise/pick-bar';
 import { Chip, FilterChips } from '@/components/exercise/filter-chips';
 import { SearchBar } from '@/components/exercise/search-bar';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { ScreenTitle } from '@/components/ui/screen-title';
+import { emit } from '@/lib/exercise-picker';
 import { notify } from '@/lib/notify';
 import {
   exerciseService,
+  type ExerciseCard as ExerciseCardData,
   type ExerciseFilterChips,
   type ExerciseFilters,
   type ExercisePage,
@@ -36,7 +41,8 @@ export default function ExerciseBankScreen() {
   const cardWidth = Math.floor((available - GAP * (columns - 1)) / columns);
 
   // ?mine=1&refresh=<ts> llega al volver de "Crear ejercicio": abre en "Solo los míos" y recarga
-  const { mine, refresh } = useLocalSearchParams<{ mine?: string; refresh?: string }>();
+  const { mine, refresh, mode } = useLocalSearchParams<{ mine?: string; refresh?: string; mode?: string }>();
+  const picking = mode === 'pick';
 
   const [text, setText] = useState('');
   const [filters, setFilters] = useState<ExerciseFilters>({ onlyCustom: mine === '1' });
@@ -44,6 +50,8 @@ export default function ExerciseBankScreen() {
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Modo selección: ejercicios marcados, en el orden en que se eligieron (así se agregan a la rutina)
+  const [picked, setPicked] = useState<ExerciseCardData[]>([]);
 
   // Si la pantalla ya estaba abierta debajo, los params cambian sin volver a montarla: se ajusta
   // el filtro durante el render (patrón de React para estado derivado de props, sin efecto)
@@ -112,6 +120,22 @@ export default function ExerciseBankScreen() {
     }
   };
 
+  const togglePick = (exercise: ExerciseCardData) =>
+    setPicked((all) => (all.some((e) => e.id === exercise.id) ? all.filter((e) => e.id !== exercise.id) : [...all, exercise]));
+
+  const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+
+  const confirmPick = () => {
+    const delivered = emit(
+      picked.map(({ id, name, muscle_group, thumbnail_url }) => ({ id, name, muscle_group, thumbnail_url })),
+    );
+    if (!delivered) {
+      notify('No hay una rutina abierta', 'Abre el editor de rutinas y vuelve a agregar los ejercicios desde ahí.');
+      return;
+    }
+    goBack();
+  };
+
   const setFilter = (key: 'muscle' | 'equipment' | 'difficulty', value: string | undefined) =>
     setFilters((f) => ({ ...f, [key]: value }));
 
@@ -157,15 +181,26 @@ export default function ExerciseBankScreen() {
         <Text style={styles.emptyText}>
           Prueba con otro nombre o quita algún filtro. Si no existe, puedes crearlo tú.
         </Text>
-        <Button title="Crear ejercicio personalizado" onPress={() => router.push('/exercises/new')} />
+        <Button
+          title="Crear ejercicio personalizado"
+          // En modo selección, "Crear" vuelve aquí sin perder lo ya marcado
+          onPress={() => router.push(picking ? { pathname: '/exercises/new', params: { mode: 'pick' } } : '/exercises/new')}
+        />
       </View>
     );
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + 16 }]}>
       <View style={styles.top}>
-        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
-        <ScreenTitle title="Ejercicios" subtitle="Busca en el banco y filtra por músculo, equipo o nivel." />
+        <BackButton onPress={goBack} />
+        <ScreenTitle
+          title={picking ? 'Agregar ejercicios' : 'Ejercicios'}
+          subtitle={
+            picking
+              ? 'Toca los que quieras sumar a tu rutina. Se agregan en el orden en que los elijas.'
+              : 'Busca en el banco y filtra por músculo, equipo o nivel.'
+          }
+        />
         <SearchBar value={text} onChangeText={setText} />
       </View>
 
@@ -175,7 +210,16 @@ export default function ExerciseBankScreen() {
         keyExtractor={(e) => e.id}
         numColumns={columns}
         renderItem={({ item }) => (
-          <ExerciseCard exercise={item} width={cardWidth} onPress={() => router.push(`/exercises/${item.id}`)} />
+          picking ? (
+            <ExerciseCard
+              exercise={item}
+              width={cardWidth}
+              selected={picked.some((e) => e.id === item.id)}
+              onPress={() => togglePick(item)}
+            />
+          ) : (
+            <ExerciseCard exercise={item} width={cardWidth} onPress={() => router.push(`/exercises/${item.id}`)} />
+          )
         )}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
@@ -183,12 +227,14 @@ export default function ExerciseBankScreen() {
           loadingMore ? <ActivityIndicator color={colors.primary500} style={styles.footer} /> : null
         }
         columnWrapperStyle={styles.columns}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 + (picking ? PICK_BAR_HEIGHT : 0) }]}
         onEndReached={loadMore}
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       />
+
+      {picking && <PickBar count={picked.length} onCancel={goBack} onConfirm={confirmPick} />}
     </View>
   );
 }

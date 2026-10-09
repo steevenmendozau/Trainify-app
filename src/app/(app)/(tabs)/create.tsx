@@ -1,5 +1,22 @@
+// Pestaña "+". Al tocarla, (tabs)/_layout cancela el cambio de pestaña y abre /playlist/edit encima.
+// Esta pantalla solo se ve si alguien llega a /create por URL: ofrece los mismos accesos.
+import { router } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
 import { ComingSoon } from '@/components/ui/coming-soon';
 
 export default function CreateScreen() {
-  return <ComingSoon title="Nueva rutina" description="El editor de playlists (Figma 3.3) es el siguiente paso." />;
+  return (
+    <ComingSoon title="Crear" description="Arma una rutina nueva o agrega tus propios ejercicios al banco.">
+      <View style={styles.actions}>
+        <Button title="Nueva rutina" onPress={() => router.push('/playlist/edit')} />
+        <Button title="Ver ejercicios" variant="ghost" onPress={() => router.push('/exercises')} />
+      </View>
+    </ComingSoon>
+  );
 }
+
+const styles = StyleSheet.create({
+  actions: { gap: 12, marginTop: 8 },
+});
