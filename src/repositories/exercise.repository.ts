@@ -34,6 +34,17 @@ export const exerciseRepository = {
       .single();
   },
 
+  /** Series registradas por el usuario en este ejercicio, de la más reciente a la más antigua (RF-21). */
+  getMySetLogs(userId: string, exerciseId: string, limit = 300) {
+    return supabase
+      .from('session_set_logs')
+      .select('session_id, reps_done, weight_kg, duration_sec, completed_at, session:workout_sessions!inner(user_id)')
+      .eq('exercise_id', exerciseId)
+      .eq('session.user_id', userId)
+      .order('completed_at', { ascending: false })
+      .limit(limit);
+  },
+
   /** Sube a exercise-media/<userId>/<fileName> y devuelve la URL pública. */
   async uploadMedia(userId: string, fileName: string, body: ArrayBuffer | Blob, contentType: string) {
     const path = `${userId}/${fileName}`;

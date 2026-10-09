@@ -1,6 +1,6 @@
 // Banco de ejercicios con buscador y filtros (RF-04, RF-05; CU-05). Sin frame en Figma:
 // sigue el sistema del Home (grilla de tarjetas square) y el SRS §10.2.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,16 +35,27 @@ export default function ExerciseBankScreen() {
   const columns = Math.max(2, Math.ceil((available + GAP) / (MAX_CARD + GAP)));
   const cardWidth = Math.floor((available - GAP * (columns - 1)) / columns);
 
+  // ?mine=1&refresh=<ts> llega al volver de "Crear ejercicio": abre en "Solo los míos" y recarga
+  const { mine, refresh } = useLocalSearchParams<{ mine?: string; refresh?: string }>();
+
   const [text, setText] = useState('');
-  const [filters, setFilters] = useState<ExerciseFilters>({});
+  const [filters, setFilters] = useState<ExerciseFilters>({ onlyCustom: mine === '1' });
   const [chips, setChips] = useState<ExerciseFilterChips | null>(null);
   const [results, setResults] = useState<Results | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  // Cada combinación de filtros (y cada reintento) tiene su clave. Si los resultados guardados son de
-  // otra clave, la página está cargando: así no hace falta resetear estado dentro del efecto.
-  const key = `${JSON.stringify(filters)}#${attempt}`;
+  // Si la pantalla ya estaba abierta debajo, los params cambian sin volver a montarla: se ajusta
+  // el filtro durante el render (patrón de React para estado derivado de props, sin efecto)
+  const [seenRefresh, setSeenRefresh] = useState(refresh);
+  if (refresh !== seenRefresh) {
+    setSeenRefresh(refresh);
+    if (mine === '1') setFilters((f) => ({ ...f, onlyCustom: true }));
+  }
+
+  // Cada combinación de filtros (y cada reintento o vuelta desde "Crear") tiene su clave. Si los
+  // resultados guardados son de otra clave, la página está cargando: no hace falta resetear en el efecto.
+  const key = `${JSON.stringify(filters)}#${attempt}#${refresh ?? ''}`;
   const current = results?.key === key ? results : null;
 
   useEffect(() => {
