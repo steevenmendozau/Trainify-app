@@ -21,6 +21,9 @@ export type ExerciseCard = RawExercise & {
 
 export type ExerciseDetail = ExerciseCard & {
   secondaryLabel: string;
+  equipmentLabel: string | null;
+  /** Instrucciones separadas en pasos (free-exercise-db las guarda una por línea). */
+  steps: string[];
 };
 
 export type ExercisePage = {
@@ -58,6 +61,33 @@ export const DIFFICULTY_LABELS: Record<string, string> = {
   intermediate: 'Intermedio',
   advanced: 'Avanzado',
 };
+
+// Valores de free-exercise-db; lo que no esté aquí se muestra tal cual
+export const EQUIPMENT_LABELS: Record<string, string> = {
+  barbell: 'Barra',
+  dumbbell: 'Mancuernas',
+  cable: 'Polea',
+  machine: 'Máquina',
+  kettlebells: 'Kettlebells',
+  bands: 'Bandas',
+  'body only': 'Peso corporal',
+  'medicine ball': 'Balón medicinal',
+  'exercise ball': 'Fitball',
+  'foam roll': 'Foam roller',
+  'e-z curl bar': 'Barra Z',
+  other: 'Otro',
+};
+
+export type FilterOption = { value: string; label: string };
+
+export type ExerciseFilterChips = {
+  muscles: FilterOption[];
+  equipment: FilterOption[];
+  difficulties: FilterOption[];
+};
+
+const toOptions = (values: string[], labels: Record<string, string>): FilterOption[] =>
+  values.map((value) => ({ value, label: labels[value] ?? value }));
 
 const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
   if (error) throw new Error(`No se pudo cargar ${what}.`);
@@ -103,16 +133,32 @@ export const exerciseService = {
     return { items, nextOffset: offset + items.length, hasMore: rows.length > PAGE_SIZE };
   },
 
-  /** Valores para los chips de grupo muscular, equipamiento y dificultad. */
-  async getFilterOptions(): Promise<ExerciseFilterOptions> {
+  /** Valores para los chips de grupo muscular, equipamiento y dificultad, ya traducidos. */
+  async getFilterOptions(): Promise<ExerciseFilterChips> {
     const rows = unwrap(await exerciseRepository.filterOptions(), 'los filtros') ?? [];
-    return rows[0] ?? { muscle_groups: [], equipment: [], difficulties: [] };
+    const raw: ExerciseFilterOptions = rows[0] ?? { muscle_groups: [], equipment: [], difficulties: [] };
+    // Dificultad en orden de progresión, no alfabético
+    const levels = Object.keys(DIFFICULTY_LABELS);
+    const difficulties = [...raw.difficulties].sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
+    return {
+      muscles: toOptions(raw.muscle_groups, MUSCLE_LABELS),
+      equipment: toOptions(raw.equipment, EQUIPMENT_LABELS),
+      difficulties: toOptions(difficulties, DIFFICULTY_LABELS),
+    };
   },
 
   async getExerciseById(id: string): Promise<ExerciseDetail> {
     const exercise = unwrap(await exerciseRepository.getById(id), 'el ejercicio');
     if (!exercise) throw new Error('Este ejercicio no existe o no tienes acceso.');
-    return { ...toCard(exercise), secondaryLabel: muscleList(exercise.secondary_muscles) };
+    return {
+      ...toCard(exercise),
+      secondaryLabel: muscleList(exercise.secondary_muscles),
+      equipmentLabel: exercise.equipment ? (EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment) : null,
+      steps: (exercise.description ?? '')
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
   },
 
   /** Valida, sube la imagen (si hay) y crea el ejercicio. Devuelve el ejercicio creado. */

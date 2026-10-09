@@ -1,0 +1,80 @@
+// Tarjeta del banco de ejercicios (RF-04). Mismo lenguaje que home/playlist-card variante square:
+// imagen con radio 8, título Clash y subtítulo apagado. Usa thumbnail_url (≤ 50 KB) por el RNF-02.
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import type { ExerciseCard as ExerciseCardData } from '@/services/exercise.service';
+import { colors, radii, typography } from '@/theme/tokens';
+
+type Props = {
+  exercise: ExerciseCardData;
+  width: number;
+  onPress?: () => void;
+};
+
+export function ExerciseCard({ exercise, width, onPress }: Props) {
+  const image = exercise.thumbnail_url ?? exercise.media_url;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${exercise.name}, ${exercise.difficultyLabel}, ${exercise.muscleLabel}`}
+      onPress={onPress}
+      style={({ pressed }) => [{ width }, styles.card, pressed && styles.pressed]}>
+      <View style={[styles.image, { height: width }]}>
+        {image ? (
+          <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        ) : (
+          <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} />
+        )}
+        {exercise.isCustom && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>Tuyo</Text>
+          </View>
+        )}
+      </View>
+      <View style={styles.texts}>
+        <Text style={styles.title} numberOfLines={2}>
+          {exercise.name}
+        </Text>
+        <View style={styles.metaRow}>
+          <Text style={styles.level}>{exercise.difficultyLabel}</Text>
+          <View style={styles.dot} />
+          <Text style={styles.meta} numberOfLines={1}>
+            {exercise.muscleLabel}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: 12 },
+  pressed: { opacity: 0.85 },
+  image: {
+    width: '100%',
+    borderRadius: radii.xs,
+    overflow: 'hidden',
+    backgroundColor: colors.neutral800,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeholder: { width: 28, height: 28, opacity: 0.6 },
+  badge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.xs,
+    backgroundColor: colors.primary500,
+  },
+  badgeText: { ...typography.bodySmMedium, fontSize: 11, color: colors.neutral50 },
+  texts: { gap: 4 },
+  title: { ...typography.cardTitleSm, lineHeight: 18, color: colors.neutral50 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  level: { ...typography.bodySmMedium, color: colors.neutral400 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary500 },
+  meta: { ...typography.bodySmRegular, color: colors.neutral500, flexShrink: 1 },
+});

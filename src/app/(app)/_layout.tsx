@@ -9,6 +9,9 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.neutral900 } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="playlist/[id]" />
+      <Stack.Screen name="exercises/index" />
+      <Stack.Screen name="exercises/[id]" />
+      <Stack.Screen name="exercises/new" />
       {/* Entrenamiento a pantalla completa: sin gesto de volver para no salir sin querer */}
       <Stack.Screen name="session/[playlistId]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="summary/[sessionId]" options={{ gestureEnabled: false }} />

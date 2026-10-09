@@ -1,0 +1,198 @@
+// Banco de ejercicios con buscador y filtros (RF-04, RF-05; CU-05). Sin frame en Figma:
+// sigue el sistema del Home (grilla de tarjetas square) y el SRS §10.2.
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ExerciseCard } from '@/components/exercise/exercise-card';
+import { Chip, FilterChips } from '@/components/exercise/filter-chips';
+import { SearchBar } from '@/components/exercise/search-bar';
+import { BackButton } from '@/components/ui/back-button';
+import { Button } from '@/components/ui/button';
+import { ScreenTitle } from '@/components/ui/screen-title';
+import { notify } from '@/lib/notify';
+import {
+  exerciseService,
+  type ExerciseFilterChips,
+  type ExerciseFilters,
+  type ExercisePage,
+} from '@/services/exercise.service';
+import { colors, spacing, typography } from '@/theme/tokens';
+
+const GAP = 16;
+const MAX_CARD = 200;
+const SEARCH_DEBOUNCE_MS = 300;
+
+type Results = ExercisePage & { key: string; error: string | null };
+
+export default function ExerciseBankScreen() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+
+  // 2 columnas en teléfono; más en pantallas anchas (web) para que las tarjetas no crezcan sin límite
+  const available = width - spacing.screenX * 2;
+  const columns = Math.max(2, Math.ceil((available + GAP) / (MAX_CARD + GAP)));
+  const cardWidth = Math.floor((available - GAP * (columns - 1)) / columns);
+
+  const [text, setText] = useState('');
+  const [filters, setFilters] = useState<ExerciseFilters>({});
+  const [chips, setChips] = useState<ExerciseFilterChips | null>(null);
+  const [results, setResults] = useState<Results | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  // Cada combinación de filtros (y cada reintento) tiene su clave. Si los resultados guardados son de
+  // otra clave, la página está cargando: así no hace falta resetear estado dentro del efecto.
+  const key = `${JSON.stringify(filters)}#${attempt}`;
+  const current = results?.key === key ? results : null;
+
+  useEffect(() => {
+    exerciseService
+      .getFilterOptions()
+      .then(setChips)
+      .catch(() => setChips({ muscles: [], equipment: [], difficulties: [] }));
+  }, []);
+
+  // Búsqueda por texto con debounce para no lanzar una consulta por tecla
+  useEffect(() => {
+    const t = setTimeout(() => setFilters((f) => (f.query === text ? f : { ...f, query: text })), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [text]);
+
+  // Primera página. `cancelled` descarta la respuesta si el usuario cambió de filtro antes de que llegara.
+  useEffect(() => {
+    let cancelled = false;
+    exerciseService
+      .searchExercises(filters, 0)
+      .then((page) => !cancelled && setResults({ key, ...page, error: null }))
+      .catch(
+        (err) =>
+          !cancelled &&
+          setResults({
+            key,
+            items: [],
+            nextOffset: 0,
+            hasMore: false,
+            error: err instanceof Error ? err.message : 'No se pudieron cargar los ejercicios.',
+          }),
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [filters, key]);
+
+  // Scroll infinito: siguiente página desde nextOffset
+  const loadMore = async () => {
+    if (!current || loadingMore || !current.hasMore) return;
+    const requestKey = current.key;
+    setLoadingMore(true);
+    try {
+      const page = await exerciseService.searchExercises(filters, current.nextOffset);
+      setResults((prev) =>
+        prev?.key === requestKey
+          ? { ...prev, items: [...prev.items, ...page.items], nextOffset: page.nextOffset, hasMore: page.hasMore }
+          : prev,
+      );
+    } catch (err) {
+      notify('Ups', err instanceof Error ? err.message : 'No se pudieron cargar más ejercicios.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const setFilter = (key: 'muscle' | 'equipment' | 'difficulty', value: string | undefined) =>
+    setFilters((f) => ({ ...f, [key]: value }));
+
+  const hasActiveFilters = !!(filters.muscle || filters.equipment || filters.difficulty || filters.onlyCustom);
+  const clearFilters = () => setFilters((f) => ({ query: f.query }));
+
+  const header = (
+    <View style={styles.filters}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.quickRow}>
+        <Chip
+          label="Solo los míos"
+          active={!!filters.onlyCustom}
+          onPress={() => setFilters((f) => ({ ...f, onlyCustom: !f.onlyCustom }))}
+        />
+        {hasActiveFilters && <Chip label="Limpiar filtros" active={false} onPress={clearFilters} />}
+      </ScrollView>
+      {chips && (
+        <>
+          <FilterChips label="GRUPO MUSCULAR" options={chips.muscles} selected={filters.muscle} onChange={(v) => setFilter('muscle', v)} />
+          <FilterChips label="EQUIPAMIENTO" options={chips.equipment} selected={filters.equipment} onChange={(v) => setFilter('equipment', v)} />
+          <FilterChips label="DIFICULTAD" options={chips.difficulties} selected={filters.difficulty} onChange={(v) => setFilter('difficulty', v)} />
+        </>
+      )}
+    </View>
+  );
+
+  const empty =
+    !current ? (
+      <ActivityIndicator color={colors.primary500} style={styles.loader} />
+    ) : current.error ? (
+      <View style={styles.message}>
+        <Text style={styles.errorText}>{current.error}</Text>
+        <Button title="Reintentar" variant="ghost" onPress={() => setAttempt((a) => a + 1)} />
+      </View>
+    ) : (
+      // CU-05, flujo alternativo 1: sin resultados → atajo a crear uno propio
+      <View style={styles.message}>
+        <Text style={styles.emptyTitle}>No encontramos ejercicios</Text>
+        <Text style={styles.emptyText}>
+          Prueba con otro nombre o quita algún filtro. Si no existe, puedes crearlo tú.
+        </Text>
+        <Button title="Crear ejercicio personalizado" onPress={() => router.push('/exercises/new')} />
+      </View>
+    );
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + 16 }]}>
+      <View style={styles.top}>
+        <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))} />
+        <ScreenTitle title="Ejercicios" subtitle="Busca en el banco y filtra por músculo, equipo o nivel." />
+        <SearchBar value={text} onChangeText={setText} />
+      </View>
+
+      <FlatList
+        key={columns}
+        data={current?.items ?? []}
+        keyExtractor={(e) => e.id}
+        numColumns={columns}
+        renderItem={({ item }) => (
+          <ExerciseCard exercise={item} width={cardWidth} onPress={() => router.push(`/exercises/${item.id}`)} />
+        )}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        ListFooterComponent={
+          loadingMore ? <ActivityIndicator color={colors.primary500} style={styles.footer} /> : null
+        }
+        columnWrapperStyle={styles.columns}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.neutral900 },
+  top: { paddingHorizontal: spacing.screenX, gap: 16, paddingBottom: 16 },
+  filters: { gap: 14, marginBottom: 20, marginHorizontal: -spacing.screenX },
+  quickRow: { paddingHorizontal: spacing.screenX, gap: 8 },
+  list: { paddingHorizontal: spacing.screenX, paddingTop: 4 },
+  columns: { gap: GAP, marginBottom: 24 },
+  loader: { marginTop: 48 },
+  footer: { marginVertical: 16 },
+  message: { gap: 12, alignItems: 'center', paddingTop: 40, paddingHorizontal: 12 },
+  emptyTitle: { ...typography.cardTitleMd, color: colors.neutral50, textAlign: 'center' },
+  emptyText: { ...typography.bodyMdRegular, color: colors.neutral400, textAlign: 'center', marginBottom: 8 },
+  errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
+});
