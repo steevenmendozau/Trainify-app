@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExerciseCard } from '@/components/exercise/exercise-card';
 import { PICK_BAR_HEIGHT, PickBar } from '@/components/exercise/pick-bar';
-import { Chip, FilterChips } from '@/components/exercise/filter-chips';
+import { ActionChip, Chip, FilterChips } from '@/components/exercise/filter-chips';
 import { SearchBar } from '@/components/exercise/search-bar';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
@@ -154,7 +154,7 @@ export default function ExerciseBankScreen() {
           active={!!filters.onlyCustom}
           onPress={() => setFilters((f) => ({ ...f, onlyCustom: !f.onlyCustom }))}
         />
-        {hasActiveFilters && <Chip label="Limpiar filtros" active={false} onPress={clearFilters} />}
+        {hasActiveFilters && <ActionChip label="Limpiar filtros" onPress={clearFilters} />}
       </ScrollView>
       {chips && (
         <>
