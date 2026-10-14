@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import Tabs from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/home/tab-bar';
@@ -11,7 +12,16 @@ export default function AppLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.neutral900 } }}>
       <Tabs.Screen name="home" />
       <Tabs.Screen name="library" />
-      <Tabs.Screen name="create" />
+      {/* "+" no cambia de pestaña: abre el editor encima (pantalla completa, sin barra inferior) */}
+      <Tabs.Screen
+        name="create"
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            router.push('/playlist/edit');
+          },
+        }}
+      />
       <Tabs.Screen name="agenda" />
       <Tabs.Screen name="profile" />
     </Tabs>

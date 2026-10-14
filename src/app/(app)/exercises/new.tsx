@@ -1,6 +1,6 @@
 // Crear ejercicio personalizado (RF-06; CU-05 flujo alternativo 1). Sin frame en Figma: formulario
 // con los componentes del sistema (TextField, OptionCard, Button) y los chips del banco.
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.replace('/exer
 
 export default function NewExerciseScreen() {
   const insets = useSafeAreaInsets();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { session } = useAuth();
   const userId = session!.user.id;
 
@@ -74,7 +75,11 @@ export default function NewExerciseScreen() {
       const created = await exerciseService.createCustomExercise(userId, form, image?.file);
       // Vuelve al banco con "Solo los míos" activo; refresh obliga a recargar aunque el filtro ya estuviera puesto
       notify('Ejercicio creado', `"${created.name}" ya está en tu banco de ejercicios.`, () =>
-        router.dismissTo({ pathname: '/exercises', params: { mine: '1', refresh: String(Date.now()) } }),
+        router.dismissTo({
+          pathname: '/exercises',
+          // Si se llegó desde el banco en modo selección, se vuelve a él sin salir de ese modo
+          params: { mine: '1', refresh: String(Date.now()), ...(mode === 'pick' ? { mode } : {}) },
+        }),
       );
     } catch (err) {
       notify('No se pudo guardar', err instanceof Error ? err.message : 'Ocurrió un error.');

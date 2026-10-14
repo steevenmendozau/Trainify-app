@@ -1,5 +1,6 @@
 // Fila horizontal de chips de filtro (RF-05). Selección única por fila: tocar el chip activo lo quita.
 // Colores de selección como ui/option-card: fondo Primary/100 con texto oscuro.
+import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { FilterOption } from '@/services/exercise.service';
@@ -48,6 +49,23 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
   );
 }
 
+/**
+ * Chip de acción ("Limpiar filtros"): mismo alto que los filtros para alinear la fila, pero sin
+ * relleno, con borde y texto Primary/300 (color de enlace) y una ✕ — se lee como acción, no como filtro.
+ */
+export function ActionChip({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [styles.chip, styles.actionChip, pressed && styles.pressed]}>
+      <Image source={require('@/assets/figma/icon-close.svg')} style={styles.actionIcon} tintColor={colors.primary300} />
+      <Text style={[styles.chipText, styles.actionText]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   wrapper: { gap: 8 },
   label: { ...typography.overline, fontSize: 11, color: colors.neutral500, paddingHorizontal: spacing.screenX },
@@ -65,4 +83,14 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   chipText: { ...typography.bodySmMedium, color: colors.neutral100 },
   chipTextActive: { color: colors.neutral900 },
+  actionChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 10,
+    backgroundColor: 'transparent',
+    borderColor: colors.primary300,
+  },
+  actionIcon: { width: 12, height: 12 },
+  actionText: { color: colors.primary300 },
 });

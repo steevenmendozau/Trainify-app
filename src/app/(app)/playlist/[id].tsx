@@ -167,6 +167,14 @@ export default function PlaylistDetailScreen() {
               onPress={onToggleSave}
             />
           )}
+          {/* Bloque A (RF-07): solo el dueño edita; ocupa el lugar del ❤, que en rutinas propias no aparece */}
+          {detail.isOwn && (
+            <CircleButton
+              icon={require('@/assets/figma/icon-edit.svg')}
+              label="Editar rutina"
+              onPress={() => router.push({ pathname: '/playlist/edit', params: { id } })}
+            />
+          )}
           <CircleButton
             icon={require('@/assets/figma/icon-copy.svg')}
             label="Duplicar en mi biblioteca"
