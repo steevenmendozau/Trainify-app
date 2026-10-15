@@ -30,6 +30,20 @@ export const authRepository = {
     return supabase.auth.resetPasswordForEmail(email, { redirectTo: 'trainify://reset-password' });
   },
 
+  /** Enlace del correo con flujo PKCE: ?code=… */
+  exchangeCodeForSession(code: string) {
+    return supabase.auth.exchangeCodeForSession(code);
+  },
+
+  /** Enlace del correo con flujo implícito: #access_token=…&refresh_token=… */
+  setSession(accessToken: string, refreshToken: string) {
+    return supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  },
+
+  updatePassword(password: string) {
+    return supabase.auth.updateUser({ password });
+  },
+
   isUsernameAvailable(username: string) {
     return supabase.rpc('is_username_available', { p_username: username });
   },
