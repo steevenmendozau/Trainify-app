@@ -1,12 +1,13 @@
 // Cabecera del editor de rutinas (RF-07): nombre, descripción y visibilidad privada/pública.
 // Usa TextField y OptionCard del sistema; los errores llegan ya traducidos desde validateDraft.
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { OptionCard } from '@/components/ui/option-card';
 import { TextField } from '@/components/ui/text-field';
 import type { PlaylistDraft, Visibility } from '@/services/playlist-editor.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 type Meta = Pick<PlaylistDraft, 'name' | 'description' | 'visibility'>;
 
@@ -21,6 +22,7 @@ const VISIBILITY: { value: Visibility; label: string; description: string }[] = 
 ];
 
 export function PlaylistMetaForm({ name, description, visibility, errors, onChange }: Props) {
+  const styles = useStyles();
   return (
     <View style={styles.container}>
       <Field label="NOMBRE *">
@@ -68,6 +70,7 @@ export function PlaylistMetaForm({ name, description, visibility, errors, onChan
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -76,10 +79,10 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 20 },
   field: { gap: 10 },
   label: { ...typography.overline, fontSize: 11, color: colors.neutral500 },
   visibility: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   visibilityOption: { flexBasis: '45%', flexGrow: 1 },
-});
+}));

@@ -1,15 +1,17 @@
 // Tarjeta "Tu progreso" del detalle de ejercicio (Figma 96:1339): récord personal, variación y gráfica.
 // Sin historial muestra un estado vacío con el mismo marco.
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { ExerciseProgress } from '@/services/exercise.service';
-import { colors, fontFamilies, radii, typography } from '@/theme/tokens';
+import { fontFamilies, radii, typography } from '@/theme/tokens';
 
 import { ProgressChart } from './progress-chart';
+import { makeStyles } from '@/theme';
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 export function ProgressCard({ progress }: { progress: ExerciseProgress | null }) {
+  const styles = useStyles();
   const record = progress?.record;
   const delta = progress?.delta ?? 0;
 
@@ -43,7 +45,7 @@ export function ProgressCard({ progress }: { progress: ExerciseProgress | null }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.neutral800,
     borderRadius: radii.lg,
@@ -60,4 +62,4 @@ const styles = StyleSheet.create({
   recordValue: { fontFamily: fontFamilies.geistSemiBold, fontSize: 30, lineHeight: 34, color: colors.neutral50 },
   recordLabel: { ...typography.bodyMdRegular, color: colors.neutral400 },
   empty: { ...typography.bodyMdRegular, color: colors.neutral400 },
-});
+}));

@@ -1,10 +1,12 @@
 // "Últimas sesiones" del detalle de ejercicio (Figma 96:1339): cuándo · volumen · mejor marca.
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import type { ExerciseSessionEntry } from '@/services/exercise.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export function SessionHistory({ sessions }: { sessions: ExerciseSessionEntry[] }) {
+  const styles = useStyles();
   return (
     <View>
       {sessions.map((s, i) => {
@@ -25,10 +27,10 @@ export function SessionHistory({ sessions }: { sessions: ExerciseSessionEntry[] 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
   when: { ...typography.bodyMdRegular, color: colors.neutral100, flex: 1 },
   volume: { ...typography.bodyMdRegular, color: colors.neutral500, width: 64, textAlign: 'right' },
   best: { ...typography.bodyMdBold, color: colors.neutral50, width: 84, textAlign: 'right' },
-});
+}));

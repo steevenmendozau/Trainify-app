@@ -1,11 +1,12 @@
 // Fila de serie en la sesión (Figma 102:2040): número, peso, repeticiones y botón de completar.
 import { Image } from 'expo-image';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import type { PlannedSet } from '@/services/session.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
 
 import { Stepper } from './stepper';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   set: PlannedSet;
@@ -18,6 +19,8 @@ type Props = {
 const WEIGHT_STEP = 2.5;
 
 export function SetRow({ set, busy, onChange, onToggleDone }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const isTimed = set.reps === null && set.durationSec !== null;
 
   return (
@@ -53,16 +56,20 @@ export function SetRow({ set, busy, onChange, onToggleDone }: Props) {
         onPress={onToggleDone}
         style={({ pressed }) => [styles.check, set.done && styles.checkDone, pressed && styles.pressed]}>
         {busy ? (
-          <ActivityIndicator size="small" color={colors.neutral900} />
+          <ActivityIndicator size="small" color={colors.neutral50} />
         ) : (
-          <Image source={require('@/assets/figma/icon-check-sm.svg')} style={styles.checkIcon} />
+          <Image
+            source={require('@/assets/figma/icon-check-sm.svg')}
+            style={styles.checkIcon}
+            tintColor={set.done ? colors.onPrimary : colors.neutral50}
+          />
         )}
       </Pressable>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     backgroundColor: colors.neutral800,
     borderRadius: radii.sm,
@@ -74,16 +81,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowDone: { opacity: 0.72 },
-  index: { ...typography.bodySmRegular, fontFamily: 'Inter_700Bold', width: 20, textAlign: 'center', color: 'rgba(244,244,245,0.56)' },
+  index: { ...typography.bodySmRegular, fontFamily: 'Inter_700Bold', width: 20, textAlign: 'center', color: colors.neutral400 },
   check: {
     width: 30,
     height: 30,
     borderRadius: radii.sm,
-    backgroundColor: 'rgba(250,250,250,0.32)',
+    backgroundColor: colors.borderGhost,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkDone: { backgroundColor: colors.neutral50 },
+  checkDone: { backgroundColor: colors.primary500 },
   checkIcon: { width: 12, height: 12 },
   pressed: { opacity: 0.7 },
-});
+}));

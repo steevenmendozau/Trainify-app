@@ -4,7 +4,7 @@
 // detalle, y "Agregar (N)" devuelve la selección por el canal exercise-picker.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExerciseCard } from '@/components/exercise/exercise-card';
@@ -23,7 +23,8 @@ import {
   type ExerciseFilters,
   type ExercisePage,
 } from '@/services/exercise.service';
-import { colors, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const GAP = 16;
 const MAX_CARD = 200;
@@ -32,6 +33,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 type Results = ExercisePage & { key: string; error: string | null };
 
 export default function ExerciseBankScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
 
@@ -239,7 +242,7 @@ export default function ExerciseBankScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   top: { paddingHorizontal: spacing.screenX, gap: 16, paddingBottom: 16 },
   filters: { gap: 14, marginBottom: 20, marginHorizontal: -spacing.screenX },
@@ -252,4 +255,4 @@ const styles = StyleSheet.create({
   emptyTitle: { ...typography.cardTitleMd, color: colors.neutral50, textAlign: 'center' },
   emptyText: { ...typography.bodyMdRegular, color: colors.neutral400, textAlign: 'center', marginBottom: 8 },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
-});
+}));

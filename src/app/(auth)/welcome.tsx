@@ -8,7 +8,8 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const DESIGN_WIDTH = 375;
 
@@ -35,6 +36,8 @@ const CARD_WIDTH = 124;
 const CARD_GAP = 10;
 
 export default function WelcomeScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = width / DESIGN_WIDTH;
@@ -64,7 +67,7 @@ export default function WelcomeScreen() {
         </View>
         {/* Fundido hacia el fondo para que el título se lea limpio */}
         <LinearGradient
-          colors={['rgba(5,5,5,0)', colors.neutral900]}
+          colors={[`${colors.neutral900}00`, colors.neutral900]}
           locations={[0.45, 1]}
           style={StyleSheet.absoluteFill}
         />
@@ -97,7 +100,7 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900, overflow: 'hidden' },
   glow: { position: 'absolute', width: 652, height: 652 },
   wallClip: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
@@ -134,10 +137,10 @@ const styles = StyleSheet.create({
     fontSize: 45,
     lineHeight: 52,
     letterSpacing: -0.45,
-    color: colors.neutral100,
+    color: colors.onPrimary,
   },
   titleBlock: { marginTop: 18, width: 259, gap: 8, alignItems: 'center' },
   title: { ...typography.displayXL, color: colors.neutral100 },
   subtitle: { ...typography.bodyLgRegular, color: colors.neutral200, textAlign: 'center' },
   actions: { marginTop: 36, width: '100%', gap: 12 },
-});
+}));

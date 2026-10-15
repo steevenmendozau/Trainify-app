@@ -1,11 +1,13 @@
 // Avatar circular: foto del perfil o iniciales sobre Neutral/800.
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { initials } from '@/lib/labels';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { fontFamilies } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export function Avatar({ name, photoUrl, size }: { name: string; photoUrl?: string | null; size: number }) {
+  const styles = useStyles();
   const shape = { width: size, height: size, borderRadius: size / 2 };
   if (photoUrl) return <Image source={{ uri: photoUrl }} style={shape} contentFit="cover" accessibilityLabel={name} />;
   return (
@@ -15,7 +17,7 @@ export function Avatar({ name, photoUrl, size }: { name: string; photoUrl?: stri
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fallback: {
     backgroundColor: colors.neutral800,
     alignItems: 'center',
@@ -24,4 +26,4 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSocial,
   },
   text: { fontFamily: fontFamilies.clashSemibold, color: colors.neutral100 },
-});
+}));

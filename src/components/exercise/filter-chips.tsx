@@ -1,10 +1,11 @@
 // Fila horizontal de chips de filtro (RF-05). Selección única por fila: tocar el chip activo lo quita.
 // Colores de selección como ui/option-card: fondo Primary/100 con texto oscuro.
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { FilterOption } from '@/services/exercise.service';
-import { colors, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   label: string;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function FilterChips({ label, options, selected, onChange }: Props) {
+  const styles = useStyles();
   if (options.length === 0) return null;
 
   return (
@@ -38,6 +40,7 @@ export function FilterChips({ label, options, selected, onChange }: Props) {
 }
 
 export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,6 +57,8 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
  * relleno, con borde y texto Primary/300 (color de enlace) y una ✕ — se lee como acción, no como filtro.
  */
 export function ActionChip({ label, onPress }: { label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -66,7 +71,7 @@ export function ActionChip({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrapper: { gap: 8 },
   label: { ...typography.overline, fontSize: 11, color: colors.neutral500, paddingHorizontal: spacing.screenX },
   row: { paddingHorizontal: spacing.screenX, gap: 8 },
@@ -82,7 +87,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary100, borderColor: 'transparent' },
   pressed: { opacity: 0.8 },
   chipText: { ...typography.bodySmMedium, color: colors.neutral100 },
-  chipTextActive: { color: colors.neutral900 },
+  chipTextActive: { color: colors.onPrimarySoft },
   actionChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -93,4 +98,4 @@ const styles = StyleSheet.create({
   },
   actionIcon: { width: 12, height: 12 },
   actionText: { color: colors.primary300 },
-});
+}));

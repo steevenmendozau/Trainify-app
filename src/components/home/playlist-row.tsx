@@ -4,13 +4,15 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { PublicProfile } from '@/repositories/playlist.repository';
 import type { PlaylistCardData } from '@/services/home.service';
-import { colors, radii, spacing, typography } from '@/theme/tokens';
+import { radii, spacing, typography } from '@/theme/tokens';
 
 import { OwnerTag } from './owner-tag';
+import { makeStyles } from '@/theme';
 
 type Props = { playlist: PlaylistCardData; owner?: PublicProfile; onPress?: () => void; onPlay?: () => void };
 
 export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
+  const styles = useStyles();
   const cover = playlist.cover_thumb_url ?? playlist.cover_url;
   // Dos botones hermanos (abrir / reproducir): un botón no puede contener otro
   return (
@@ -47,7 +49,7 @@ export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: spacing.screenX },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
   pressed: { opacity: 0.8 },
@@ -74,4 +76,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   playIcon: { width: 16, height: 16 },
-});
+}));

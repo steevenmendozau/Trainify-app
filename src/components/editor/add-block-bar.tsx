@@ -3,14 +3,15 @@
 // hermano (no hay botones dentro de botones). Después se arrastra o se mueve con ↑/↓ a su lugar.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { SPECIAL_DEFAULTS, SPECIAL_KINDS, type SpecialKind } from '@/services/playlist-editor.service';
 import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
 
 import { SPECIAL_KIND_UI, formatDuration } from './special-kinds';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   onAddExercise: () => void;
@@ -20,6 +21,8 @@ type Props = {
 };
 
 export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [open, setOpen] = useState(initialOpen);
 
   const pick = (kind: SpecialKind) => {
@@ -70,7 +73,7 @@ export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 12 },
   row: { flexDirection: 'row', gap: 10 },
   // ui/button ocupa el 100 % por defecto: aquí cada uno toma la mitad
@@ -103,4 +106,4 @@ const styles = StyleSheet.create({
   optionTexts: { gap: 1 },
   optionLabel: { ...typography.bodyMdBold, color: colors.neutral50 },
   optionMeta: { ...typography.bodySmRegular, color: colors.neutral500 },
-});
+}));

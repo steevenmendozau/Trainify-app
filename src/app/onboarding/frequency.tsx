@@ -1,10 +1,11 @@
 // Paso 3 — días de entrenamiento por semana (1–7).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { useOnboarding } from '@/providers/onboarding-provider';
 import { DAYS_OPTIONS } from '@/services/profile.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 const HINTS: Record<number, string> = {
   1: 'Un día bien aprovechado ya suma. ¡Empecemos!',
@@ -17,6 +18,7 @@ const HINTS: Record<number, string> = {
 };
 
 export default function FrequencyStep() {
+  const styles = useStyles();
   const { answers, update } = useOnboarding();
   const days = answers.daysPerWeek;
 
@@ -54,7 +56,7 @@ export default function FrequencyStep() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 6 },
   day: {
     flex: 1,
@@ -69,8 +71,8 @@ const styles = StyleSheet.create({
   dayActive: { backgroundColor: colors.primary500, borderColor: 'transparent' },
   pressed: { opacity: 0.85 },
   dayText: { ...typography.titleXL, fontSize: 22, color: colors.neutral100 },
-  dayTextActive: { color: colors.neutral50 },
+  dayTextActive: { color: colors.onPrimary },
   hint: { backgroundColor: colors.neutral800, borderRadius: radii.lg, padding: 16, gap: 4 },
   hintTitle: { ...typography.bodyMdBold, color: colors.neutral100 },
   hintBody: { ...typography.bodyMdRegular, color: colors.neutral400 },
-});
+}));

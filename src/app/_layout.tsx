@@ -8,23 +8,21 @@ import {
 import { Inter_400Regular, Inter_500Medium, Inter_700Bold } from '@expo-google-fonts/inter';
 import { SpecialGothicExpandedOne_400Regular } from '@expo-google-fonts/special-gothic-expanded-one';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
-import { colors, fontFamilies } from '@/theme/tokens';
+import { fontFamilies } from '@/theme/tokens';
+import { ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-const theme = {
-  ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: colors.neutral900, primary: colors.primary500 },
-};
 
 function RootNavigator() {
+  const { colors } = useTheme();
   const { session, profile, initializing, profileLoading } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     [fontFamilies.clashSemibold]: require('@/assets/fonts/ClashGrotesk-Semibold.ttf'),
@@ -71,15 +69,32 @@ function RootNavigator() {
   );
 }
 
+// Tema de react-navigation (fondo entre transiciones) y barra de estado, según el tema activo
+function ThemedNavigation({ children }: { children: ReactNode }) {
+  const { colors, scheme } = useTheme();
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme = useMemo(
+    () => ({ ...base, colors: { ...base.colors, background: colors.neutral900, primary: colors.primary500 } }),
+    [base, colors],
+  );
+  return (
+    <NavigationThemeProvider value={navigationTheme}>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {children}
+    </NavigationThemeProvider>
+  );
+}
+
 export default function RootLayout() {
   return (
     // Requerido por react-native-gesture-handler: los gestos solo funcionan dentro de esta raíz
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ThemeProvider value={theme}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <RootNavigator />
-        </AuthProvider>
+      <ThemeProvider>
+        <ThemedNavigation>
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
+        </ThemedNavigation>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

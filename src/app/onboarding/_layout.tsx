@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
 
 import { OnboardingProvider } from '@/providers/onboarding-provider';
-import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme';
 
 export default function OnboardingLayout() {
+  const { colors } = useTheme();
   return (
     <OnboardingProvider>
       <Stack

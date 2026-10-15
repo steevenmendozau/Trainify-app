@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { useTheme } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 const HEIGHT = 96;
 const PAD = 5; // deja sitio al punto final
 
 export function ProgressChart({ values }: { values: number[] }) {
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 

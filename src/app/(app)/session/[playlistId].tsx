@@ -13,9 +13,12 @@ import { Button } from '@/components/ui/button';
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { notify } from '@/lib/notify';
 import { sessionService, type ActiveSession, type PlannedSet } from '@/services/session.service';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 export default function SessionScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
   const insets = useSafeAreaInsets();
 
@@ -206,7 +209,7 @@ export default function SessionScreen() {
             accessibilityLabel="Añadir serie"
             onPress={addSet}
             style={({ pressed }) => [styles.addSet, pressed && styles.pressed]}>
-            <Image source={require('@/assets/figma/icon-plus-md.svg')} style={styles.addIcon} />
+            <Image source={require('@/assets/figma/icon-plus-md.svg')} style={styles.addIcon} tintColor={colors.neutral50} />
             <Text style={styles.addText}>Añadir serie</Text>
           </Pressable>
 
@@ -226,7 +229,7 @@ export default function SessionScreen() {
           disabled={index === 0}
           onPress={() => setIndex((i) => Math.max(0, i - 1))}
           style={({ pressed }) => [styles.prev, index === 0 && styles.disabled, pressed && styles.pressed]}>
-          <Image source={require('@/assets/figma/icon-session-left.svg')} style={styles.prevIcon} />
+          <Image source={require('@/assets/figma/icon-session-left.svg')} style={styles.prevIcon} tintColor={colors.neutral50} />
         </Pressable>
 
         <Pressable
@@ -235,7 +238,7 @@ export default function SessionScreen() {
           onPress={() => (isLast ? onFinish() : setIndex((i) => i + 1))}
           style={({ pressed }) => [styles.next, pressed && styles.pressed]}>
           {finishing ? (
-            <ActivityIndicator color={colors.neutral50} />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
             <>
               <Text style={styles.nextText}>
@@ -250,7 +253,7 @@ export default function SessionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   center: { alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 605, opacity: 0.18 },
@@ -324,11 +327,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
-  nextText: { fontFamily: fontFamilies.clashSemibold, fontSize: 14, lineHeight: 20, letterSpacing: -0.14, color: colors.neutral50 },
+  nextText: { fontFamily: fontFamilies.clashSemibold, fontSize: 14, lineHeight: 20, letterSpacing: -0.14, color: colors.onPrimary },
   // La flecha del diseño apunta a la izquierda y se voltea
   nextIcon: { width: 18, height: 18, transform: [{ scaleX: -1 }] },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.85 },
   errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
-});
+}));

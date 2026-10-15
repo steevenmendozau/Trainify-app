@@ -2,14 +2,15 @@
 // botón atrás + barra de progreso, título/subtítulo, contenido y botón principal abajo.
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/ui/auth-screen';
 import { Button } from '@/components/ui/button';
 import { ScreenTitle } from '@/components/ui/screen-title';
 import { ONBOARDING_STEPS, type OnboardingStep as Step } from '@/providers/onboarding-provider';
 import { authService } from '@/services/auth.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 type Props = {
   step: Step;
@@ -38,6 +39,7 @@ export function OnboardingStep({
   error,
   onSkip,
 }: Props) {
+  const styles = useStyles();
   const index = ONBOARDING_STEPS.indexOf(step);
   const next = ONBOARDING_STEPS[index + 1];
 
@@ -71,9 +73,9 @@ export function OnboardingStep({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   content: { gap: 23 },
   footer: { width: '100%', gap: 16, alignItems: 'center' },
   error: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
   skip: { ...typography.bodyMdMedium, color: colors.neutral400 },
-});
+}));

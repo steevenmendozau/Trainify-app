@@ -3,7 +3,7 @@
 // se interpreta como el nombre de usuario (CU-01 pide email + username + contraseña).
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/ui/auth-screen';
 import { AuthSwitchLink } from '@/components/ui/auth-switch-link';
@@ -13,13 +13,15 @@ import { SocialButtons } from '@/components/ui/social-buttons';
 import { TextField } from '@/components/ui/text-field';
 import { notify } from '@/lib/notify';
 import { AuthError, authService } from '@/services/auth.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 type Field = 'username' | 'email' | 'password' | 'confirm';
 // Los íconos de Registro van al 56 % de opacidad en el diseño
 const ICON_OPACITY = 0.56;
 
 export default function RegisterScreen() {
+  const styles = useStyles();
   const [form, setForm] = useState<Record<Field, string>>({ username: '', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -118,9 +120,9 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   form: { gap: 23 },
   fields: { gap: 12 },
   privacy: { ...typography.bodySmRegular, color: colors.neutral500 },
   formError: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center', marginBottom: -8 },
-});
+}));

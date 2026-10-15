@@ -2,16 +2,17 @@
 // Como en playlist/block-row, sin número ni miniatura: ícono del tipo sobre Neutral/700. Un campo de
 // duración y una nota opcional de una línea. Mismos controles ⠿ ↑ ↓ ✕ que el bloque de ejercicio.
 import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { TextField } from '@/components/ui/text-field';
 import { LIMITS, type DraftErrors, type DraftSpecial } from '@/services/playlist-editor.service';
 import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
 
 import { BlockActions, DragHandle } from './block-controls';
 import { NumberStepper } from './number-stepper';
 import { SPECIAL_KIND_UI, formatDuration } from './special-kinds';
+import { makeStyles, useTheme } from '@/theme';
 
 type Patch = Partial<Pick<DraftSpecial, 'duration_sec' | 'notes'>>;
 
@@ -27,6 +28,8 @@ type Props = {
 };
 
 export function SpecialBlockEditor({ block, errors, onChange, onRemove, onMoveUp, onMoveDown, onDrag }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const ui = SPECIAL_KIND_UI[block.kind];
   const label = SPECIAL_BLOCK_LABELS[block.kind] ?? block.kind;
 
@@ -76,7 +79,7 @@ export function SpecialBlockEditor({ block, errors, onChange, onRemove, onMoveUp
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.neutral800,
     borderRadius: radii.lg,
@@ -101,4 +104,4 @@ const styles = StyleSheet.create({
   title: { ...typography.bodyMdBold, color: colors.neutral50 },
   meta: { ...typography.bodySmMedium, color: colors.neutral500 },
   notesBox: { borderRadius: radii.md + 1, borderWidth: 1, borderColor: colors.borderSocial },
-});
+}));

@@ -1,9 +1,10 @@
 // Progreso por ejercicio (Figma 102:2008): un segmento por ejercicio, 3 px de alto.
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
+import { makeStyles } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 export function SegmentedProgress({ total, current }: { total: number; current: number }) {
+  const styles = useStyles();
   return (
     <View
       style={styles.row}
@@ -17,8 +18,8 @@ export function SegmentedProgress({ total, current }: { total: number; current: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', gap: 6 },
   segment: { flex: 1, height: 3, borderRadius: 22, backgroundColor: colors.primary500 },
   pending: { opacity: 0.2 },
-});
+}));

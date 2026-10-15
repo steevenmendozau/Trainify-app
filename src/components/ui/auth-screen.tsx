@@ -3,13 +3,14 @@
 // botón atrás, scroll y ajuste con el teclado.
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
 import { BackButton } from './back-button';
 import { ProgressBar } from './progress-bar';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   children: ReactNode;
@@ -25,6 +26,8 @@ type Props = {
 };
 
 export function AuthScreen({ children, footer, showBack = true, onBack, progress, bodyOffset = 68 }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -59,7 +62,7 @@ export function AuthScreen({ children, footer, showBack = true, onBack, progress
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   flex: { flex: 1 },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 362, opacity: 0.18 },
@@ -67,4 +70,4 @@ const styles = StyleSheet.create({
   header: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 16 },
   spacer: { flexGrow: 1, minHeight: 32 },
   footer: { gap: 33, alignItems: 'center' },
-});
+}));

@@ -1,9 +1,10 @@
 // Control −/+ de peso o repeticiones (Figma 102:2043): botones de 30 px, valor Clash 16 y unidad.
 // Debajo, el valor de la sesión anterior ("ant. 77.5kg").
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, fontFamilies, typography } from '@/theme/tokens';
+import { fontFamilies, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   value: number | null;
@@ -17,6 +18,8 @@ type Props = {
 };
 
 export function Stepper({ value, unit, step, min = 0, label, previous, disabled, onChange }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const current = value ?? 0;
   const change = (delta: number) => onChange(Math.max(min, Math.round((current + delta) * 100) / 100));
 
@@ -29,7 +32,7 @@ export function Stepper({ value, unit, step, min = 0, label, previous, disabled,
           disabled={disabled}
           onPress={() => change(-step)}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}>
-          <Image source={require('@/assets/figma/icon-minus.svg')} style={styles.icon} />
+          <Image source={require('@/assets/figma/icon-minus.svg')} style={styles.icon} tintColor={colors.neutral50} />
         </Pressable>
         <View style={styles.valueBox} accessible accessibilityLabel={`${label}: ${current} ${unit}`}>
           <Text style={styles.value}>{value ?? '—'}</Text>
@@ -41,7 +44,7 @@ export function Stepper({ value, unit, step, min = 0, label, previous, disabled,
           disabled={disabled}
           onPress={() => change(step)}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}>
-          <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.icon} />
+          <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.icon} tintColor={colors.neutral50} />
         </Pressable>
       </View>
       <Text style={styles.previous}>{previous ?? ' '}</Text>
@@ -49,7 +52,7 @@ export function Stepper({ value, unit, step, min = 0, label, previous, disabled,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { alignItems: 'center', gap: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   button: {
@@ -65,6 +68,6 @@ const styles = StyleSheet.create({
   icon: { width: 12, height: 12 },
   valueBox: { flexDirection: 'row', alignItems: 'center', gap: 2, minWidth: 54, justifyContent: 'center' },
   value: { fontFamily: fontFamilies.clashSemibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.neutral50 },
-  unit: { ...typography.bodySmRegular, fontSize: 11, color: 'rgba(244,244,245,0.56)' },
+  unit: { ...typography.bodySmRegular, fontSize: 11, color: colors.neutral400 },
   previous: { ...typography.bodySmMedium, fontSize: 12, letterSpacing: 0.24, color: colors.neutral500 },
-});
+}));

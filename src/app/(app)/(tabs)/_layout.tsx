@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import Tabs from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/home/tab-bar';
-import { colors } from '@/theme/tokens';
+import { useTheme } from '@/theme';
 
 export default function AppLayout() {
+  const { colors } = useTheme();
   return (
     <Tabs
       initialRouteName="home"

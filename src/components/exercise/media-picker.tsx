@@ -3,7 +3,8 @@
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   uri: string | null;
@@ -16,6 +17,8 @@ type Props = {
 const SIZE = 132;
 
 export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.wrapper}>
       <View style={styles.row}>
@@ -62,7 +65,7 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrapper: { gap: 6 },
   row: { flexDirection: 'row', gap: 16, alignItems: 'center' },
   box: {
@@ -96,4 +99,4 @@ const styles = StyleSheet.create({
   link: { ...typography.bodyMdBold, color: colors.primary300 },
   remove: { ...typography.bodyMdBold, color: colors.neutral400 },
   error: { ...typography.bodySmMedium, color: colors.primary300, paddingHorizontal: 4 },
-});
+}));

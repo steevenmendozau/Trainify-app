@@ -3,10 +3,10 @@
 import { Image } from 'expo-image';
 import type Tabs from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { makeStyles, useTheme } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -21,6 +21,8 @@ const ICONS: Record<string, { source: number; width: number; height: number; lab
 export const TAB_BAR_HEIGHT = 71;
 
 export function TabBar({ state, navigation }: TabBarProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -59,7 +61,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrapper: { position: 'absolute', left: 20, right: 20, alignItems: 'center' },
   bar: {
     width: '100%',
@@ -85,4 +87,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.7 },
-});
+}));
