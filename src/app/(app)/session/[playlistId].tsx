@@ -7,12 +7,13 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SegmentedProgress } from '@/components/session/segmented-progress';
+import { RpeSheet } from '@/components/session/rpe-sheet';
 import { SetRow } from '@/components/session/set-row';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { notify } from '@/lib/notify';
-import { sessionService, type ActiveSession, type PlannedSet } from '@/services/session.service';
+import { sessionService, type ActiveSession, type PlannedSet, type SessionFeedback } from '@/services/session.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -27,6 +28,9 @@ export default function SessionScreen() {
   const [index, setIndex] = useState(0);
   const [busySet, setBusySet] = useState<number | null>(null);
   const [finishing, setFinishing] = useState(false);
+  // Valoración de esfuerzo (RF-25): se pide al tocar "Terminar", antes de cerrar la sesión
+  const [askingRpe, setAskingRpe] = useState(false);
+  const [finishError, setFinishError] = useState<string | null>(null);
   // Momento en que se completó la última serie: sirve para medir el descanso real (RF-22)
   const lastDoneAt = useRef<number | null>(null);
 
@@ -112,14 +116,16 @@ export default function SessionScreen() {
     );
   };
 
-  const onFinish = async () => {
+  const onFinish = async (feedback?: SessionFeedback) => {
     if (!session) return;
     setFinishing(true);
+    setFinishError(null);
     try {
-      await sessionService.finish(session.sessionId);
+      await sessionService.finish(session.sessionId, 'COMPLETED', feedback);
+      setAskingRpe(false);
       router.replace(`/summary/${session.sessionId}`);
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      setFinishError(err instanceof Error ? err.message : 'Ocurrió un error.');
       setFinishing(false);
     }
   };
@@ -235,7 +241,7 @@ export default function SessionScreen() {
         <Pressable
           accessibilityRole="button"
           disabled={finishing}
-          onPress={() => (isLast ? onFinish() : setIndex((i) => i + 1))}
+          onPress={() => (isLast ? setAskingRpe(true) : setIndex((i) => i + 1))}
           style={({ pressed }) => [styles.next, pressed && styles.pressed]}>
           {finishing ? (
             <ActivityIndicator color={colors.onPrimary} />
@@ -249,6 +255,15 @@ export default function SessionScreen() {
           )}
         </Pressable>
       </View>
+
+      <RpeSheet
+        visible={askingRpe}
+        saving={finishing}
+        error={finishError}
+        onSave={(rpe, note) => onFinish({ rpe, note })}
+        onSkip={() => onFinish()}
+        onClose={() => setAskingRpe(false)}
+      />
     </View>
   );
 }
