@@ -25,7 +25,7 @@ const theme = {
 };
 
 function RootNavigator() {
-  const { session, profile, initializing } = useAuth();
+  const { session, profile, initializing, profileLoading } = useAuth();
   const [fontsLoaded, fontError] = useFonts({
     [fontFamilies.clashSemibold]: require('@/assets/fonts/ClashGrotesk-Semibold.ttf'),
     [fontFamilies.clashMedium]: require('@/assets/fonts/ClashGrotesk-Medium.ttf'),
@@ -47,7 +47,9 @@ function RootNavigator() {
   }, [ready]);
   if (!ready) return null;
 
-  const signedIn = !!session;
+  // Mientras carga el perfil de una sesión recién iniciada se sigue en las pantallas de auth:
+  // así no se pasa un instante por el onboarding antes de saber si ya lo completó.
+  const signedIn = !!session && !profileLoading;
   const onboarded = !!profile?.onboarding_completed_at;
 
   return (
