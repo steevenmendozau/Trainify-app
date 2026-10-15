@@ -1,19 +1,192 @@
-import { View } from 'react-native';
+// Tu perfil (RF-02) — Figma 77:2428, versión MVP: foto, nombre, usuario, bio y métricas.
+// Logros, seguidores y gráficas de progreso son v2 (SRS §10.3).
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/home/avatar';
+import { TAB_BAR_HEIGHT } from '@/components/home/tab-bar';
+import { MetricTile } from '@/components/profile/metric-tile';
 import { Button } from '@/components/ui/button';
-import { ComingSoon } from '@/components/ui/coming-soon';
 import { ThemeSelector } from '@/components/ui/theme-selector';
+import { confirm, notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { authService } from '@/services/auth.service';
+import { goalLabel, levelLabel, profileService } from '@/services/profile.service';
+import { radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
+
+const num = (n: number | null | undefined) => (n == null ? '—' : String(Number(n)));
 
 export default function ProfileScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { profile } = useAuth();
+  const [deleting, setDeleting] = useState(false);
+
+  if (!profile) return <View style={styles.root} />;
+  const name = profile.display_name || profile.username;
+
+  const onSignOut = async () => {
+    if (await confirm('Cerrar sesión', '¿Quieres salir de tu cuenta en este dispositivo?', { confirmText: 'Cerrar sesión' })) {
+      await authService.signOut();
+    }
+  };
+
+  // RNF-06: dos confirmaciones porque no se puede deshacer
+  const onDelete = async () => {
+    const first = await confirm(
+      'Eliminar cuenta',
+      'Se borrarán tu perfil, tus rutinas, tu historial de entrenamientos y tus fotos. Esto no se puede deshacer.',
+      { confirmText: 'Continuar', destructive: true },
+    );
+    if (!first) return;
+    const second = await confirm('¿Seguro?', `Vas a eliminar @${profile.username} para siempre.`, {
+      confirmText: 'Eliminar mi cuenta',
+      destructive: true,
+    });
+    if (!second) return;
+    setDeleting(true);
+    try {
+      await profileService.deleteAccount();
+      // Al cerrar la sesión el ruteo lleva solo a la bienvenida
+    } catch (err) {
+      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      setDeleting(false);
+    }
+  };
+
   return (
-    <ComingSoon title={`@${profile?.username ?? ''}`} description="Tu perfil, logros y progreso. Próximamente.">
-      <View style={{ marginTop: 12, gap: 24 }}>
+    <View style={styles.root}>
+      <LinearGradient
+        colors={[colors.glow, colors.neutral900]}
+        locations={[0.1, 0.5]}
+        start={{ x: 0.967, y: -0.017 }}
+        end={{ x: 0.033, y: 1.017 }}
+        style={styles.glow}
+        pointerEvents="none"
+      />
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 18, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 40 },
+        ]}>
+        <View style={styles.topBar}>
+          <Text style={styles.screenTitle} accessibilityRole="header">
+            Perfil
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Editar perfil"
+            onPress={() => router.push('/profile/edit')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
+            <Image source={require('@/assets/figma/icon-edit.svg')} style={styles.editIcon} tintColor={colors.neutral50} />
+            <Text style={styles.editText}>Editar</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.identity}>
+          <Avatar name={name} photoUrl={profile.photo_url} size={96} />
+          <View style={styles.names}>
+            <Text style={styles.name}>{name}</Text>
+            <Text style={styles.username}>@{profile.username}</Text>
+          </View>
+          {profile.bio ? (
+            <Text style={styles.bio}>{profile.bio}</Text>
+          ) : (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/profile/edit')}>
+              <Text style={styles.addBio}>+ Agregar una bio</Text>
+            </Pressable>
+          )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>TUS DATOS</Text>
+          <View style={styles.row}>
+            <MetricTile label="Peso" value={num(profile.weight_kg)} unit={profile.weight_kg != null ? 'kg' : undefined} />
+            <MetricTile label="Altura" value={num(profile.height_cm)} unit={profile.height_cm != null ? 'cm' : undefined} />
+          </View>
+          <View style={styles.row}>
+            <MetricTile label="Días por semana" value={num(profile.training_days_per_week)} />
+            <MetricTile label="Por sesión" value={num(profile.session_minutes)} unit={profile.session_minutes ? 'min' : undefined} />
+          </View>
+          <View style={styles.row}>
+            <MetricTile label="Nivel" value={levelLabel(profile.level)} />
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>OBJETIVOS</Text>
+          <View style={styles.goals}>
+            {profile.goals.length === 0 ? (
+              <Text style={styles.muted}>Sin objetivos elegidos</Text>
+            ) : (
+              profile.goals.map((g) => (
+                <View key={g} style={styles.goal}>
+                  <Text style={styles.goalText}>{goalLabel(g)}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+
         <ThemeSelector />
-        <Button title="Cerrar sesión" variant="ghost" onPress={() => authService.signOut()} />
-      </View>
-    </ComingSoon>
+
+        <View style={styles.actions}>
+          <Button title="Cerrar sesión" variant="ghost" onPress={onSignOut} disabled={deleting} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={onDelete}
+            disabled={deleting}
+            hitSlop={8}
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
+            <Text style={styles.deleteText}>{deleting ? 'Eliminando cuenta…' : 'Eliminar cuenta'}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
+
+const useStyles = makeStyles((colors) => ({
+  root: { flex: 1, backgroundColor: colors.neutral900 },
+  glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 495, opacity: 0.18 },
+  content: { paddingHorizontal: spacing.screenX, gap: 28 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  screenTitle: { ...typography.titleXL, color: colors.neutral50 },
+  editButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 14,
+    borderRadius: 17,
+    backgroundColor: colors.neutral800,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  editIcon: { width: 14, height: 14 },
+  editText: { ...typography.bodySmMedium, color: colors.neutral50 },
+  pressed: { opacity: 0.75 },
+  identity: { alignItems: 'center', gap: 14 },
+  names: { alignItems: 'center', gap: 2 },
+  name: { ...typography.titleXL, fontSize: 24, color: colors.neutral50, textAlign: 'center' },
+  username: { ...typography.meta, fontSize: 14, color: colors.neutral400 },
+  bio: { ...typography.bodyMdRegular, color: colors.neutral200, textAlign: 'center', maxWidth: 300 },
+  addBio: { ...typography.bodyMdMedium, color: colors.primary300 },
+  section: { gap: 10 },
+  sectionLabel: { ...typography.overline, fontSize: 11, color: colors.neutral500 },
+  row: { flexDirection: 'row', gap: 10 },
+  goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  goal: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: colors.primary100 },
+  goalText: { ...typography.bodySmMedium, color: colors.onPrimarySoft },
+  muted: { ...typography.bodyMdRegular, color: colors.neutral500 },
+  actions: { gap: 18, alignItems: 'center' },
+  delete: { paddingVertical: 6, borderRadius: radii.xs },
+  deleteText: { ...typography.bodyMdMedium, color: colors.primary500 },
+}));

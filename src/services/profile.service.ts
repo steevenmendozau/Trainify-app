@@ -1,6 +1,8 @@
-// UserProfileService — perfil y onboarding (RF-02).
+// UserProfileService — perfil, onboarding, edición del perfil y baja de cuenta (RF-02, RNF-06).
 // Las opciones del onboarding se traducen aquí a los valores que guarda user_profiles.
-import { profileRepository, type UserProfileUpdate } from '@/repositories/profile.repository';
+import { authRepository } from '@/repositories/auth.repository';
+import { profileRepository, type UserProfile, type UserProfileUpdate } from '@/repositories/profile.repository';
+import type { ExerciseMediaFile } from '@/services/exercise.service';
 
 // Paso 1 — objetivo (selección múltiple) → user_profiles.goals
 export const GOAL_OPTIONS = [
@@ -115,6 +117,57 @@ function toProfileUpdate(a: OnboardingAnswers): UserProfileUpdate {
   };
 }
 
+// ---------- Edición del perfil ----------
+
+export const BIO_MAX = 160;
+export const DISPLAY_NAME_MAX = 50;
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // límite del bucket avatars
+const AVATAR_EXTENSIONS: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
+
+/** Lo que se edita en el formulario. Los números van como texto, igual que en el onboarding. */
+export type ProfileEditInput = {
+  displayName: string;
+  bio: string;
+  weightKg: string;
+  heightCm: string;
+  goals: Goal[];
+  level: Level;
+  daysPerWeek: number | null;
+  sessionMinutes: SessionMinutes | null;
+};
+
+export type ProfileEditErrors = Partial<Record<'displayName' | 'bio' | 'weightKg' | 'heightCm' | 'goals' | 'photo', string>>;
+
+export function toEditInput(p: UserProfile): ProfileEditInput {
+  return {
+    displayName: p.display_name ?? '',
+    bio: p.bio ?? '',
+    weightKg: p.weight_kg != null ? String(p.weight_kg) : '',
+    heightCm: p.height_cm != null ? String(p.height_cm) : '',
+    goals: (p.goals ?? []) as Goal[],
+    level: (p.level ?? 'beginner') as Level,
+    daysPerWeek: p.training_days_per_week,
+    sessionMinutes: p.session_minutes as SessionMinutes | null,
+  };
+}
+
+/** Altura 80–260 cm, peso 20–400 kg, bio hasta 160 caracteres; peso y altura pueden quedar vacíos. */
+export function validateProfileEdit(input: ProfileEditInput, photo?: ExerciseMediaFile): ProfileEditErrors {
+  const errors: ProfileEditErrors = {};
+  if (input.displayName.trim().length > DISPLAY_NAME_MAX) errors.displayName = `Usa hasta ${DISPLAY_NAME_MAX} caracteres.`;
+  if (input.bio.trim().length > BIO_MAX) errors.bio = `La bio puede tener hasta ${BIO_MAX} caracteres.`;
+  const body = validateBody({ age: '', sex: null, heightCm: input.heightCm, weightKg: input.weightKg });
+  if (body.heightCm) errors.heightCm = body.heightCm;
+  if (body.weightKg) errors.weightKg = body.weightKg;
+  if (input.goals.length === 0) errors.goals = 'Elige al menos un objetivo.';
+  if (photo && !AVATAR_EXTENSIONS[photo.mimeType]) errors.photo = 'La foto debe ser JPG, PNG o WebP.';
+  else if (photo && photo.size > AVATAR_MAX_BYTES) errors.photo = 'La foto no puede pesar más de 2 MB.';
+  return errors;
+}
+
+export const levelLabel = (level: string | null) => LEVEL_OPTIONS.find((o) => o.value === level)?.label ?? '—';
+export const goalLabel = (goal: string) => GOAL_OPTIONS.find((o) => o.value === goal)?.label ?? goal;
+
 export const profileService = {
   async getMine() {
     const { data, error } = await profileRepository.getMine();
@@ -128,5 +181,42 @@ export const profileService = {
     const { data, error } = await profileRepository.updateMine(userId, toProfileUpdate(answers));
     if (error) throw new Error('No se pudieron guardar tus respuestas.');
     return data;
+  },
+
+  /** Valida, sube la foto nueva (si hay) y guarda los cambios. Devuelve el perfil actualizado. */
+  async updateProfile(userId: string, input: ProfileEditInput, photo?: ExerciseMediaFile) {
+    const firstError = Object.values(validateProfileEdit(input, photo))[0];
+    if (firstError) throw new Error(firstError);
+
+    const changes: UserProfileUpdate = {
+      display_name: input.displayName.trim() || null,
+      bio: input.bio.trim() || null,
+      weight_kg: toNumber(input.weightKg),
+      height_cm: toNumber(input.heightCm),
+      goals: input.goals,
+      level: input.level,
+      training_days_per_week: input.daysPerWeek,
+      session_minutes: input.sessionMinutes,
+    };
+
+    if (photo) {
+      // Nombre único: el bucket no deja sobrescribir (ni borrar) y así la foto vieja no se queda en caché
+      const fileName = `avatar-${Date.now()}.${AVATAR_EXTENSIONS[photo.mimeType]}`;
+      const { data, error } = await profileRepository.uploadAvatar(userId, fileName, photo.body, photo.mimeType);
+      if (error || !data) throw new Error('No se pudo subir la foto.');
+      changes.photo_url = data.publicUrl;
+    }
+
+    const { data, error } = await profileRepository.updateMine(userId, changes);
+    if (error) throw new Error('No se pudieron guardar los cambios.');
+    return data;
+  },
+
+  /** Borra la cuenta con todos sus datos y archivos (RNF-06). */
+  async deleteAccount() {
+    const { error } = await profileRepository.deleteAccount();
+    if (error) throw new Error('No se pudo eliminar la cuenta. Intenta de nuevo.');
+    // La cuenta ya no existe en el servidor: solo queda borrar la sesión guardada en el dispositivo
+    await authRepository.signOut('local');
   },
 };
