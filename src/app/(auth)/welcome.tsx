@@ -1,6 +1,6 @@
 // Pantalla de bienvenida. Antes era el collage de atletas de Figma "Login" 127:813; se cambió por
-// una pared de rutinas (fotos del banco de ejercicios con su serie × reps) para que se lea como
-// app de gimnasio y de playlists, no como app de citas.
+// una pared de rutinas (fotos del banco de ejercicios con su serie × reps) para que comunique
+// gimnasio y playlists de entrenamiento.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
