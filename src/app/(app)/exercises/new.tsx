@@ -2,7 +2,7 @@
 // con los componentes del sistema (TextField, OptionCard, Button) y los chips del banco.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '@/components/exercise/filter-chips';
@@ -23,11 +23,13 @@ import {
   validateCustomExercise,
   type CustomExerciseInput,
 } from '@/services/exercise.service';
-import { colors, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/exercises'));
 
 export default function NewExerciseScreen() {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { session } = useAuth();
@@ -179,6 +181,7 @@ export default function NewExerciseScreen() {
 }
 
 function Section({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.label}>{label}</Text>
@@ -188,7 +191,7 @@ function Section({ label, error, children }: { label: string; error?: string; ch
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   flex: { flex: 1 },
   content: { paddingHorizontal: spacing.screenX, gap: 24, width: '100%', maxWidth: 560, alignSelf: 'center' },
@@ -201,4 +204,4 @@ const styles = StyleSheet.create({
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { ...typography.bodySmMedium, color: colors.primary300, paddingHorizontal: 4 },
   save: { marginTop: 8 },
-});
+}));

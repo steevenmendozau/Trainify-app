@@ -1,12 +1,14 @@
 // Estado vacío de "Tus Rutinas": mismo tamaño que RoutineCard, invita a crear la primera playlist.
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
 
 import { ROUTINE_CARD_WIDTH } from './routine-card';
+import { makeStyles } from '@/theme';
 
 export function EmptyRoutineCard({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
@@ -25,7 +27,7 @@ export function EmptyRoutineCard({ onPress }: { onPress: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     width: ROUTINE_CARD_WIDTH,
     height: 218,
@@ -51,4 +53,4 @@ const styles = StyleSheet.create({
   overline: { ...typography.overline, color: colors.neutral400 },
   title: { ...typography.cardTitleMd, color: colors.neutral50 },
   body: { ...typography.bodySmRegular, color: colors.neutral400 },
-});
+}));

@@ -12,6 +12,11 @@ type AuthState = {
   profile: UserProfile | null;
   /** true mientras se restaura la sesión guardada al abrir la app */
   initializing: boolean;
+  /**
+   * true entre que llega una sesión nueva (login, registro) y termina de cargar su perfil.
+   * Sin esto el ruteo ve "sesión sin perfil" y manda un instante al onboarding.
+   */
+  profileLoading: boolean;
   refreshProfile: () => Promise<void>;
 };
 
@@ -21,14 +26,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [initializing, setInitializing] = useState(true);
+  // De qué usuario es el perfil cargado: si no coincide con la sesión, el perfil todavía viene
+  const [profileOwner, setProfileOwner] = useState<string | null>(null);
 
   const loadProfile = useCallback(async (current: Session | null) => {
-    if (!current) return setProfile(null);
+    if (!current) {
+      setProfile(null);
+      setProfileOwner(null);
+      return;
+    }
     try {
       setProfile(await profileService.getMine());
     } catch {
       setProfile(null);
     }
+    setProfileOwner(current.user.id);
   }, []);
 
   useEffect(() => {
@@ -58,9 +70,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   const refreshProfile = useCallback(() => loadProfile(session), [loadProfile, session]);
+  const profileLoading = !!session && profileOwner !== session.user.id;
 
   return (
-    <AuthContext.Provider value={{ session, profile, initializing, refreshProfile }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ session, profile, initializing, profileLoading, refreshProfile }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
 

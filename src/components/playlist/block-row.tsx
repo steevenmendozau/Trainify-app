@@ -5,11 +5,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { SPECIAL_BLOCK_LABELS, blockPrescription, type PlaylistBlock } from '@/services/playlist-detail.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = { block: PlaylistBlock; index: number; onPress?: () => void };
 
 export function BlockRow({ block, index, onPress }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const isExercise = block.kind === 'EXERCISE' && block.exercise;
   const title = isExercise ? block.exercise!.name : (SPECIAL_BLOCK_LABELS[block.kind] ?? block.kind);
   const tag = isExercise ? MUSCLE_LABELS[block.exercise!.muscle_group] : block.notes;
@@ -28,7 +31,7 @@ export function BlockRow({ block, index, onPress }: Props) {
         {isExercise && block.exercise!.thumbnail_url ? (
           <Image source={{ uri: block.exercise!.thumbnail_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
         ) : (
-          <Image source={require('@/assets/figma/icon-exercise.svg')} style={styles.icon} />
+          <Image source={require('@/assets/figma/icon-exercise.svg')} style={styles.icon} tintColor={colors.neutral50} />
         )}
       </View>
       <View style={styles.texts}>
@@ -45,12 +48,12 @@ export function BlockRow({ block, index, onPress }: Props) {
           )}
         </View>
       </View>
-      {isExercise && <Image source={require('@/assets/figma/icon-chevron.svg')} style={styles.chevron} />}
+      {isExercise && <Image source={require('@/assets/figma/icon-chevron.svg')} style={styles.chevron} tintColor={colors.neutral50} />}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.7 },
   index: { ...typography.bodySmMedium, fontFamily: 'Inter_700Bold', width: 22, textAlign: 'center', color: colors.neutral50 },
@@ -72,4 +75,4 @@ const styles = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: colors.primary500 },
   // El SVG apunta a la izquierda; en el diseño está volteado
   chevron: { width: 18, height: 18, transform: [{ scaleX: -1 }] },
-});
+}));

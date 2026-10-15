@@ -6,11 +6,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { muscleList } from '@/lib/labels';
 import type { MyRoutine } from '@/repositories/playlist.repository';
-import { colors, fontFamilies, radii, typography } from '@/theme/tokens';
+import { fontFamilies, radii, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export const ROUTINE_CARD_WIDTH = 227;
 
 export function RoutineCard({ routine, onPress }: { routine: MyRoutine; onPress?: () => void }) {
+  const styles = useStyles();
   const inProgress = !!routine.session_id;
   const progress = inProgress && routine.exercise_count ? routine.exercises_done / routine.exercise_count : 0;
   const meta = inProgress
@@ -49,7 +51,7 @@ export function RoutineCard({ routine, onPress }: { routine: MyRoutine; onPress?
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     width: ROUTINE_CARD_WIDTH,
     height: 218,
@@ -60,9 +62,9 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.9 },
   content: { paddingHorizontal: 9, paddingBottom: 16, gap: 2, width: 195, marginLeft: 0 },
-  overline: { ...typography.overline, color: colors.neutral50, marginBottom: 2 },
-  title: { fontFamily: fontFamilies.clashSemibold, fontSize: 18.46, letterSpacing: -0.5, color: colors.neutral50 },
-  meta: { fontFamily: fontFamilies.hankenMedium, fontSize: 12, color: colors.neutral50, paddingBottom: 4 },
+  overline: { ...typography.overline, color: colors.onMedia, marginBottom: 2 },
+  title: { fontFamily: fontFamilies.clashSemibold, fontSize: 18.46, letterSpacing: -0.5, color: colors.onMedia },
+  meta: { fontFamily: fontFamilies.hankenMedium, fontSize: 12, color: colors.onMedia, paddingBottom: 4 },
   track: { height: 4.6, borderRadius: 99, backgroundColor: 'rgba(255,255,255,0.25)', marginTop: 6, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 99, backgroundColor: colors.primary500 },
-});
+}));

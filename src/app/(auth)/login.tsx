@@ -1,6 +1,6 @@
 // Figma: "Login" 127:421 — CU-02 Iniciar sesión, CU-03 Recuperar contraseña.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/ui/auth-screen';
 import { AuthSwitchLink } from '@/components/ui/auth-switch-link';
@@ -10,11 +10,13 @@ import { SocialButtons } from '@/components/ui/social-buttons';
 import { TextField } from '@/components/ui/text-field';
 import { notify } from '@/lib/notify';
 import { AuthError, authService } from '@/services/auth.service';
-import { colors, typography } from '@/theme/tokens';
+import { typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export default function LoginScreen() {
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -105,10 +107,10 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   form: { gap: 23 },
   fields: { gap: 12 },
   forgot: { alignSelf: 'flex-end' },
   forgotText: { ...typography.bodySmMedium, color: colors.primary300 },
   formError: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center', marginBottom: -8 },
-});
+}));

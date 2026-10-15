@@ -2,9 +2,10 @@
 //   normal:  fondo Neutral/800, borde 7 % blanco, texto Neutral/100
 //   activa:  fondo Primary/100, texto Neutral/900, check rojo de 22 px a la derecha
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 type Props = {
   label: string;
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function OptionCard({ label, description, selected, onPress, role = 'checkbox', style }: Props) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole={role}
@@ -36,7 +38,7 @@ export function OptionCard({ label, description, selected, onPress, role = 'chec
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     minHeight: 59,
     justifyContent: 'center',
@@ -52,7 +54,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   texts: { paddingRight: 30, gap: 4 },
   label: { ...typography.bodyMdBold, color: colors.neutral100 },
-  labelActive: { color: colors.neutral900 },
+  labelActive: { color: colors.onPrimarySoft },
   description: { ...typography.bodySmRegular, color: colors.neutral400 },
   descriptionActive: { color: colors.neutral500 },
   check: {
@@ -66,4 +68,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkIcon: { width: 13, height: 13 },
-});
+}));

@@ -1,9 +1,11 @@
 // Encabezado de sección del Home: título Clash 22 + acción "Ver todo" a la derecha (Figma 210:358).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.title} accessibilityRole="header">
@@ -18,7 +20,7 @@ export function SectionHeader({ title, action, onAction }: { title: string; acti
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -27,4 +29,4 @@ const styles = StyleSheet.create({
   },
   title: { ...typography.sectionTitle, color: colors.neutral50 },
   action: { ...typography.sectionAction, color: colors.neutral500 },
-});
+}));

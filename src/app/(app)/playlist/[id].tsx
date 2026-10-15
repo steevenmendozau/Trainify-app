@@ -16,11 +16,14 @@ import { muscleList } from '@/lib/labels';
 import { notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { playlistDetailService, type PlaylistDetail } from '@/services/playlist-detail.service';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 export default function PlaylistDetailScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -247,15 +250,17 @@ export default function PlaylistDetailScreen() {
 }
 
 function Stat({ icon, label, a11y }: { icon: number; label: string; a11y?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.stat} accessible accessibilityLabel={a11y ?? label}>
-      <Image source={icon} style={styles.statIcon} />
+      <Image source={icon} style={styles.statIcon} tintColor={colors.neutral400} />
       <Text style={styles.statText}>{label}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   center: { alignItems: 'center', justifyContent: 'center' },
   back: { position: 'absolute', left: spacing.screenX },
@@ -290,7 +295,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   startIcon: { width: 14, height: 14 },
-  startText: { fontFamily: fontFamilies.clashSemibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.neutral50 },
+  startText: { fontFamily: fontFamilies.clashSemibold, fontSize: 16, lineHeight: 20, letterSpacing: -0.16, color: colors.onPrimary },
   pressed: { opacity: 0.85 },
   section: { marginTop: 32, gap: 24 },
   sectionHeader: {
@@ -312,4 +317,4 @@ const styles = StyleSheet.create({
   relatedSubtitle: { ...typography.bodySmRegular, color: colors.neutral400 },
   errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
-});
+}));

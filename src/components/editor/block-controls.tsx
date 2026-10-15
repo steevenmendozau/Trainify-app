@@ -1,12 +1,14 @@
 // Controles comunes de un bloque del editor (RF-08, RF-09): asa de arrastre ⠿ a la izquierda y
 // ↑ ↓ ✕ a la derecha. Cada uno es un Pressable independiente: nunca van dentro de otro botón.
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { makeStyles, useTheme } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 /** Asa ⠿: el arrastre empieza al tocarla (la fila con campos nunca arrastra). Sin onDrag, se oculta. */
 export function DragHandle({ onDrag, label }: { onDrag?: () => void; label: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   if (!onDrag) return <View style={styles.handleSpacer} />;
   return (
     <Pressable
@@ -30,6 +32,7 @@ type ActionsProps = {
 };
 
 export function BlockActions({ label, onMoveUp, onMoveDown, onRemove }: ActionsProps) {
+  const styles = useStyles();
   return (
     <View style={styles.actions}>
       <View style={styles.moves}>
@@ -66,6 +69,8 @@ function IconButton({
   iconStyle?: object;
   small?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -80,7 +85,7 @@ function IconButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   handle: { width: 18, height: 32, alignItems: 'center', justifyContent: 'center' },
   handleSpacer: { width: 0 },
   handleIcon: { width: 10, height: 16 },
@@ -109,4 +114,4 @@ const styles = StyleSheet.create({
   // icon-chevron apunta a la izquierda: se gira para ↑ y ↓
   up: { transform: [{ rotate: '90deg' }] },
   down: { transform: [{ rotate: '-90deg' }] },
-});
+}));

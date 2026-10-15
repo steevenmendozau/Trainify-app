@@ -1,8 +1,9 @@
 import { Stack } from 'expo-router';
+import { useTheme } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 export default function AuthLayout() {
+  const { colors } = useTheme();
   return (
     <Stack
       initialRouteName="welcome"

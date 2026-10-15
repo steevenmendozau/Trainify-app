@@ -1,7 +1,7 @@
 // Paso 6 (último, opcional) — edad, sexo, altura y peso. Sirven para calorías (fórmula MET, RF-26)
 // y para ver tu progreso. Al terminar se guardan TODAS las respuestas del onboarding.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { TextField } from '@/components/ui/text-field';
@@ -15,9 +15,11 @@ import {
   type BodyErrors,
   type OnboardingAnswers,
 } from '@/services/profile.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export default function BodyStep() {
+  const styles = useStyles();
   const { session, refreshProfile } = useAuth();
   const { answers, update } = useOnboarding();
   const [errors, setErrors] = useState<BodyErrors>({});
@@ -111,7 +113,7 @@ export default function BodyStep() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fields: { gap: 12 },
   sexRow: { flexDirection: 'row', gap: 8 },
   chip: {
@@ -127,8 +129,8 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.primary100, borderColor: 'transparent' },
   pressed: { opacity: 0.85 },
   chipText: { ...typography.bodyMdBold, color: colors.neutral100 },
-  chipTextActive: { color: colors.neutral900 },
+  chipTextActive: { color: colors.onPrimarySoft },
   pair: { flexDirection: 'row', gap: 12 },
   flex: { flex: 1 },
   privacy: { ...typography.bodySmRegular, color: colors.neutral500 },
-});
+}));

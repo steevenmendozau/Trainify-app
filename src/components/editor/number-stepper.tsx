@@ -3,9 +3,10 @@
 // también se escribe y puede quedar vacío (peso opcional). Los botones son hermanos del campo.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
-import { colors, fontFamilies, radii, typography } from '@/theme/tokens';
+import { fontFamilies, radii, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   label: string;
@@ -38,6 +39,8 @@ export function NumberStepper({
   placeholder = '—',
   error,
 }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   // Mientras se escribe se respeta el texto tal cual ("72." o vacío); al salir vuelve al valor formateado
   const [typing, setTyping] = useState<string | null>(null);
 
@@ -67,7 +70,7 @@ export function NumberStepper({
           onPress={() => bump(-step)}
           hitSlop={4}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, (atMin || value === null) && styles.disabled]}>
-          <Image source={require('@/assets/figma/icon-minus.svg')} style={styles.icon} />
+          <Image source={require('@/assets/figma/icon-minus.svg')} style={styles.icon} tintColor={colors.neutral50} />
         </Pressable>
 
         <View style={[styles.valueBox, !!error && styles.valueBoxError]}>
@@ -95,7 +98,7 @@ export function NumberStepper({
           onPress={() => bump(step)}
           hitSlop={4}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, atMax && styles.disabled]}>
-          <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.icon} />
+          <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.icon} tintColor={colors.neutral50} />
         </Pressable>
       </View>
       {!!error && <Text style={styles.error}>{error}</Text>}
@@ -103,7 +106,7 @@ export function NumberStepper({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   container: { gap: 6 },
   // En mayúsculas como las etiquetas de los formularios ("NOMBRE *"); el lector de pantalla usa `label` tal cual
   label: { ...typography.overline, fontSize: 10, letterSpacing: 1.5, color: colors.neutral500, textTransform: 'uppercase' },
@@ -147,4 +150,4 @@ const styles = StyleSheet.create({
   },
   unit: { ...typography.bodySmRegular, fontSize: 11, color: colors.neutral400 },
   error: { ...typography.bodySmMedium, fontSize: 12, color: colors.primary300, maxWidth: 160 },
-});
+}));

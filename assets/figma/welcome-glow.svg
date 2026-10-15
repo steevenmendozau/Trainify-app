@@ -3,7 +3,7 @@
 <defs>
 <radialGradient id="paint0_radial_0_26" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(326 326) rotate(90) scale(326)">
 <stop stop-color="#FF144E"/>
-<stop offset="1" stop-color="#050505"/>
+<stop offset="1" stop-color="#FF144E" stop-opacity="0"/>
 </radialGradient>
 </defs>
 </svg>

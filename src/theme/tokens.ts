@@ -1,11 +1,15 @@
 // Tokens de diseño tomados de las variables del archivo de Figma "Tranify".
 // Mantener los nombres alineados con Figma (Primary/500, Neutral/800, Title/XL…).
 
-export const colors = {
+// Dos paletas con los mismos nombres. Los nombres siguen la escala de Figma (Neutral/900 = fondo),
+// así que en la clara la escala va al revés: neutral900 sigue siendo "el fondo" y neutral100
+// "el texto principal", solo cambia el valor. Las pantallas no leen estas constantes directo:
+// usan useTheme() o makeStyles() de '@/theme', que eligen la paleta según la preferencia.
+export const darkColors = {
   primary500: '#FF144E', // Primary/500 — botones, logo, acentos
   primary300: '#FF97A8', // Primary/300 — enlaces
   primary100: '#FFEFF0', // Primary/100 — opción seleccionada
-  neutral50: '#FAFAFA', // Neutral/50 — texto de botones e íconos
+  neutral50: '#FAFAFA', // texto principal fuerte e íconos
   neutral100: '#F4F4F5', // títulos y texto principal
   neutral200: '#E6E6E6', // Neutral/200
   neutral400: '#A5A5A5', // Neutral/400 — subtítulos
@@ -18,7 +22,40 @@ export const colors = {
   borderSubtle: 'rgba(255,255,255,0.07)',
   borderSocial: 'rgba(255,255,255,0.12)',
   borderGhost: 'rgba(250,250,250,0.32)',
-} as const;
+  /** Texto e íconos sobre primary500 (botón rojo): blanco en los dos temas */
+  onPrimary: '#FAFAFA',
+  /** Texto sobre fotos con degradado oscuro (portadas): blanco en los dos temas */
+  onMedia: '#FAFAFA',
+  /** Texto sobre primary100 (chip u opción seleccionada): oscuro en los dos temas */
+  onPrimarySoft: '#050505',
+  /** Fondo translúcido para tapar contenido detrás (modales, barras flotantes) */
+  scrim: 'rgba(5,5,5,0.85)',
+};
+
+export type Palette = typeof darkColors;
+
+export const lightColors: Palette = {
+  primary500: '#FF144E',
+  primary300: '#D90F42', // el rosa claro no se lee sobre blanco: se oscurece
+  primary100: '#FFE3E8',
+  neutral50: '#0E0E10',
+  neutral100: '#141416',
+  neutral200: '#3A3A3E',
+  neutral400: '#5E5E64',
+  neutral500: '#8E8E94',
+  neutral700: '#E6E6EA',
+  neutral800: '#FFFFFF',
+  neutral900: '#F4F4F6',
+  white: '#1E1E21',
+  glow: '#FF8A80',
+  borderSubtle: 'rgba(0,0,0,0.08)',
+  borderSocial: 'rgba(0,0,0,0.12)',
+  borderGhost: 'rgba(0,0,0,0.22)',
+  onPrimary: '#FAFAFA',
+  onMedia: '#FAFAFA',
+  onPrimarySoft: '#050505',
+  scrim: 'rgba(244,244,246,0.9)',
+};
 
 // Nombres de familia tal como se registran en useFonts (src/app/_layout.tsx)
 export const fontFamilies = {

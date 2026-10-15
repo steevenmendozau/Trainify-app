@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Share, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -11,11 +11,14 @@ import { notify } from '@/lib/notify';
 import { sessionRepository, type WorkoutSession } from '@/repositories/session.repository';
 import { sessionService } from '@/services/session.service';
 import { playlistRepository } from '@/repositories/playlist.repository';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Record = { exercise: string; weight_kg: number; previous_kg: number | null; delta_kg: number };
 
 export default function SessionSummaryScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<{
@@ -117,6 +120,7 @@ export default function SessionSummaryScreen() {
 }
 
 function StatCard({ value, label }: { value: string; label: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.statCard} accessible accessibilityLabel={`${value} de ${label}`}>
       <Text style={styles.statValue}>{value}</Text>
@@ -125,7 +129,7 @@ function StatCard({ value, label }: { value: string; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   center: { alignItems: 'center', justifyContent: 'center' },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 605, opacity: 0.18 },
@@ -160,4 +164,4 @@ const styles = StyleSheet.create({
   recordTitle: { fontFamily: fontFamilies.clashSemibold, fontSize: 18, lineHeight: 22, color: colors.neutral50 },
   recordDelta: { ...typography.bodySmRegular, color: 'rgba(250,250,250,0.72)' },
   actions: { marginTop: 'auto', gap: 12 },
-});
+}));

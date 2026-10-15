@@ -1,8 +1,8 @@
 // Botón circular de 44 px con ícono de 16 px (Figma 210:587): fondo Neutral/800.
 import { Image } from 'expo-image';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable } from 'react-native';
+import { makeStyles, useTheme } from '@/theme';
 
-import { colors } from '@/theme/tokens';
 
 type Props = {
   icon: number;
@@ -13,6 +13,8 @@ type Props = {
 };
 
 export function CircleButton({ icon, label, onPress, active, loading }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,7 +33,7 @@ export function CircleButton({ icon, label, onPress, active, loading }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   button: {
     width: 44,
     height: 44,
@@ -43,4 +45,4 @@ const styles = StyleSheet.create({
   active: { backgroundColor: 'rgba(255,20,78,0.16)' },
   pressed: { opacity: 0.7 },
   icon: { width: 16, height: 16 },
-});
+}));

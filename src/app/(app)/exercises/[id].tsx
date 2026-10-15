@@ -15,7 +15,8 @@ import { Button } from '@/components/ui/button';
 import { notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { exerciseService, type ExerciseDetail, type ExerciseProgress } from '@/services/exercise.service';
-import { colors, fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const MAX_CONTENT = 480;
 
@@ -27,6 +28,8 @@ const onAddToRoutine = () => notify('Próximamente', 'Podrás añadir ejercicios
 type Loaded<T> = { key: string; data: T | null; error: string | null };
 
 export default function ExerciseDetailScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
@@ -148,7 +151,7 @@ export default function ExerciseDetailScreen() {
                 transition={150}
               />
             ) : (
-              <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} />
+              <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} tintColor={colors.neutral500} />
             )}
             {canPlay && !playing && (
               <View style={styles.play}>
@@ -197,6 +200,7 @@ export default function ExerciseDetailScreen() {
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
       <Text style={styles.factLabel}>{label}</Text>
@@ -205,7 +209,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   center: { alignItems: 'center', justifyContent: 'center' },
   back: { position: 'absolute', left: spacing.screenX },
@@ -233,12 +237,12 @@ const styles = StyleSheet.create({
     height: 16,
     borderRadius: 8,
     borderWidth: 1.4,
-    borderColor: colors.neutral50,
+    borderColor: colors.onPrimary,
     alignItems: 'center',
     justifyContent: 'center',
   },
   addIconPlus: { width: 10, height: 10 },
-  addText: { ...typography.bodySmMedium, fontFamily: fontFamilies.interBold, color: colors.neutral50 },
+  addText: { ...typography.bodySmMedium, fontFamily: fontFamilies.interBold, color: colors.onPrimary },
   pressed: { opacity: 0.85 },
   titleBlock: { gap: 8, marginTop: 8 },
   overline: { ...typography.overline, fontSize: 11, color: colors.primary300 },
@@ -283,4 +287,4 @@ const styles = StyleSheet.create({
   stepText: { ...typography.bodyMdRegular, lineHeight: 21, color: colors.neutral200, flex: 1 },
   errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
-});
+}));

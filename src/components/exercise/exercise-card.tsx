@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ExerciseCard as ExerciseCardData } from '@/services/exercise.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = {
   exercise: ExerciseCardData;
@@ -15,6 +16,8 @@ type Props = {
 };
 
 export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const image = exercise.thumbnail_url ?? exercise.media_url;
   const selectable = selected !== undefined;
 
@@ -30,7 +33,7 @@ export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
         {image ? (
           <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
         ) : (
-          <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} />
+          <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} tintColor={colors.neutral500} />
         )}
         {exercise.isCustom && (
           <View style={styles.badge}>
@@ -39,7 +42,7 @@ export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
         )}
         {selectable && (
           <View style={[styles.check, selected && styles.checkOn]}>
-            {selected && <Image source={require('@/assets/figma/icon-check-sm.svg')} style={styles.checkIcon} tintColor={colors.neutral50} />}
+            {selected && <Image source={require('@/assets/figma/icon-check-sm.svg')} style={styles.checkIcon} tintColor={colors.onPrimary} />}
           </View>
         )}
       </View>
@@ -59,7 +62,7 @@ export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { gap: 12 },
   pressed: { opacity: 0.85 },
   image: {
@@ -97,11 +100,11 @@ const styles = StyleSheet.create({
     borderRadius: radii.xs,
     backgroundColor: colors.primary500,
   },
-  badgeText: { ...typography.bodySmMedium, fontSize: 11, color: colors.neutral50 },
+  badgeText: { ...typography.bodySmMedium, fontSize: 11, color: colors.onPrimary },
   texts: { gap: 4 },
   title: { ...typography.cardTitleSm, lineHeight: 18, color: colors.neutral50 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   level: { ...typography.bodySmMedium, color: colors.neutral400 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary500 },
   meta: { ...typography.bodySmRegular, color: colors.neutral500, flexShrink: 1 },
-});
+}));

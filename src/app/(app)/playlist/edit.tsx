@@ -5,7 +5,7 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, StyleSheet, Text, View, type ListRenderItemInfo } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Text, View, type ListRenderItemInfo } from 'react-native';
 import {
   NestedReorderableList,
   ScrollViewContainer,
@@ -35,11 +35,14 @@ import {
   type DraftErrors,
 } from '@/services/playlist-editor.service';
 import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
-import { colors, spacing, typography } from '@/theme/tokens';
+import { spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
 export default function PlaylistEditorScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -266,9 +269,12 @@ function BlockCell({ block, number, errors, onChange, onToggleMode, onRemove, on
   );
 }
 
-const Separator = () => <View style={styles.separator} />;
+function Separator() {
+  const styles = useStyles();
+  return <View style={styles.separator} />;
+}
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
@@ -308,4 +314,4 @@ const styles = StyleSheet.create({
   },
   errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
-});
+}));

@@ -7,9 +7,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { muscleList } from '@/lib/labels';
 import type { PublicProfile } from '@/repositories/playlist.repository';
 import type { PlaylistCardData } from '@/services/home.service';
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
 
 import { OwnerTag } from './owner-tag';
+import { makeStyles } from '@/theme';
 
 const SIZES = {
   square: { width: 160, imageHeight: 115, title: typography.cardTitleLg },
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: Props) {
+  const styles = useStyles();
   const size = SIZES[variant];
   const cover = variant === 'wide' ? playlist.cover_url : (playlist.cover_thumb_url ?? playlist.cover_url);
 
@@ -51,7 +53,7 @@ export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: P
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { gap: 20 },
   pressed: { opacity: 0.85 },
   image: { width: '100%', borderRadius: radii.xs, overflow: 'hidden', backgroundColor: '#FAFAFA' },
@@ -59,4 +61,4 @@ const styles = StyleSheet.create({
   titleBlock: { gap: 2 },
   title: { color: colors.neutral50 },
   subtitle: { ...typography.cardSubtitle, color: colors.neutral500 },
-});
+}));

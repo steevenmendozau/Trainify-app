@@ -6,10 +6,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { LIMITS, type DraftErrors, type DraftExercise, type EditorExercise } from '@/services/playlist-editor.service';
-import { colors, fontFamilies, radii, typography } from '@/theme/tokens';
+import { fontFamilies, radii, typography } from '@/theme/tokens';
 
 import { BlockActions, DragHandle } from './block-controls';
 import { NumberStepper } from './number-stepper';
+import { makeStyles, useTheme } from '@/theme';
 
 type Patch = Partial<Pick<DraftExercise, 'sets' | 'reps' | 'duration_sec' | 'rest_sec' | 'weight_kg'>>;
 
@@ -28,6 +29,8 @@ type Props = {
 };
 
 export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleMode, onRemove, onMoveUp, onMoveDown, onDrag }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   // El tipo dice que siempre hay ejercicio; si una fila llegara sin él, se muestra un aviso en vez de romper
   const exercise = block.exercise as EditorExercise | undefined;
   const name = exercise?.name ?? 'Ejercicio no disponible';
@@ -43,7 +46,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
           {exercise?.thumbnail_url ? (
             <Image source={{ uri: exercise.thumbnail_url }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
-            <Image source={require('@/assets/figma/icon-exercise.svg')} style={styles.thumbIcon} />
+            <Image source={require('@/assets/figma/icon-exercise.svg')} style={styles.thumbIcon} tintColor={colors.neutral50} />
           )}
         </View>
         <View style={styles.titleBlock}>
@@ -129,6 +132,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
 }
 
 function ToggleOption({ label, active, onPress }: { label: string; active: boolean; onPress?: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -140,7 +144,7 @@ function ToggleOption({ label, active, onPress }: { label: string; active: boole
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.neutral800,
     borderRadius: radii.lg,
@@ -183,4 +187,4 @@ const styles = StyleSheet.create({
   toggleTextActive: { color: colors.neutral50 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: 12 },
   cell: { flexBasis: '45%', flexGrow: 1, alignItems: 'flex-start' },
-});
+}));

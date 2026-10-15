@@ -1,8 +1,9 @@
 // Botón principal del sistema de diseño (Figma: "Background" 335×56, radio 16).
 //   primary → relleno Primary/500      ghost → borde rgba(250,250,250,0.32)
-import { ActivityIndicator, Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import { ActivityIndicator, Pressable, Text, type PressableProps } from 'react-native';
 
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = Omit<PressableProps, 'children'> & {
   title: string;
@@ -11,6 +12,8 @@ type Props = Omit<PressableProps, 'children'> & {
 };
 
 export function Button({ title, variant = 'primary', loading = false, disabled, style, ...rest }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
   return (
     <Pressable
@@ -25,12 +28,12 @@ export function Button({ title, variant = 'primary', loading = false, disabled, 
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      {loading ? <ActivityIndicator color={colors.neutral50} /> : <Text style={styles.label}>{title}</Text>}
+      {loading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.label, variant === 'primary' && styles.labelOnPrimary]}>{title}</Text>}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   base: {
     height: 56,
     borderRadius: radii.lg,
@@ -43,4 +46,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.5 },
   label: { ...typography.button, color: colors.neutral50 },
-});
+  labelOnPrimary: { color: colors.onPrimary },
+}));

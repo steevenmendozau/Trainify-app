@@ -2,9 +2,10 @@
 // Si `secure` es true muestra el botón del ojo para ver/ocultar la contraseña.
 import { Image, type ImageSource } from 'expo-image';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { colors, radii, typography } from '@/theme/tokens';
+import { radii, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   icon?: ImageSource | number;
@@ -17,6 +18,8 @@ type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
 };
 
 export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error, ...inputProps }: Props) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [hidden, setHidden] = useState(true);
 
   return (
@@ -24,7 +27,7 @@ export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error
       <View style={[styles.field, !!error && styles.fieldError]}>
         {icon !== undefined && (
           <View style={styles.iconBox}>
-            <Image source={icon} style={[styles.icon, { opacity: iconOpacity }]} contentFit="contain" />
+            <Image source={icon} style={[styles.icon, { opacity: iconOpacity }]} contentFit="contain" tintColor={colors.neutral50} />
           </View>
         )}
         <TextInput
@@ -44,7 +47,7 @@ export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error
             <Image
               source={require('@/assets/figma/icon-eye.svg')}
               style={[styles.icon, !hidden && styles.eyeActive]}
-              contentFit="contain"
+              contentFit="contain" tintColor={colors.neutral400}
             />
           </Pressable>
         )}
@@ -54,7 +57,7 @@ export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrapper: { width: '100%', gap: 6 },
   field: {
     backgroundColor: colors.neutral800,
@@ -83,4 +86,4 @@ const styles = StyleSheet.create({
   },
   suffix: { ...typography.bodyMdMedium, color: colors.neutral400 },
   error: { ...typography.bodySmMedium, color: colors.primary300, paddingHorizontal: 4 },
-});
+}));

@@ -19,13 +19,16 @@ import { formatToday } from '@/lib/labels';
 import { notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { homeService, type HomeData } from '@/services/home.service';
-import { colors, fontFamilies, spacing, typography } from '@/theme/tokens';
+import { fontFamilies, spacing, typography } from '@/theme/tokens';
+import { makeStyles, useTheme } from '@/theme';
 
 const openPlaylist = (id: string | null) => id && router.push(`/playlist/${id}`);
 // Las pantallas de categorías y "ver todo" llegan con la Biblioteca
 const comingSoon = () => notify('Próximamente', 'Esta lista completa llegará con la Biblioteca.');
 
 export default function HomeScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const [data, setData] = useState<HomeData | null>(null);
@@ -144,6 +147,7 @@ export default function HomeScreen() {
 }
 
 function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <SectionHeader title={title} action={action} onAction={onAction} />
@@ -165,6 +169,8 @@ function Carousel({ gap, children }: { gap: number; children: React.ReactNode })
 
 // Fondo: degradado rojo superior (Figma 210:256, 495 px, 18 %, 214.4°) + vinilo difuminado (210:261)
 function Background() {
+  const styles = useStyles();
+  const { colors, scheme } = useTheme();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <LinearGradient
@@ -174,12 +180,15 @@ function Background() {
         end={{ x: 0.033, y: 1.017 }}
         style={styles.glow}
       />
-      <Image source={require('@/assets/figma/home-vinyl.webp')} style={styles.vinyl} blurRadius={22} />
+      {/* El vinilo es una foto oscura difuminada: sobre fondo claro se ve como una mancha gris */}
+      {scheme === 'dark' && (
+        <Image source={require('@/assets/figma/home-vinyl.webp')} style={styles.vinyl} blurRadius={22} />
+      )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.neutral900 },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 495, opacity: 0.18 },
   vinyl: {
@@ -198,8 +207,8 @@ const styles = StyleSheet.create({
     paddingLeft: 24,
     paddingRight: spacing.screenX,
   },
-  today: { fontFamily: fontFamilies.interBold, fontSize: 18, color: '#FFFFFF' },
-  date: { fontFamily: fontFamilies.interRegular, fontSize: 15, color: '#FFFFFF' },
+  today: { fontFamily: fontFamilies.interBold, fontSize: 18, color: colors.neutral50 },
+  date: { fontFamily: fontFamilies.interRegular, fontSize: 15, color: colors.neutral50 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   loader: { marginTop: 80 },
   error: { margin: spacing.screenX, marginTop: 60, gap: 16, alignItems: 'center' },
@@ -207,4 +216,4 @@ const styles = StyleSheet.create({
   sections: { marginTop: 28, gap: 32 },
   section: { gap: 20 },
   list: { gap: 24 },
-});
+}));

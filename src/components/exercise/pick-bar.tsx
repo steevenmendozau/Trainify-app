@@ -1,9 +1,10 @@
 // Barra fija del banco en modo selección (editor de rutinas, RF-08): "Cancelar" y "Agregar (N)".
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { colors, spacing } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
+import { makeStyles } from '@/theme';
 
 export const PICK_BAR_HEIGHT = 56 + 12 + 16;
 
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function PickBar({ count, onCancel, onConfirm }: Props) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 16 }]}>
@@ -29,7 +31,7 @@ export function PickBar({ count, onCancel, onConfirm }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   bar: {
     position: 'absolute',
     left: 0,
@@ -46,4 +48,4 @@ const styles = StyleSheet.create({
   // ui/button ocupa el 100 % por defecto
   cancel: { flex: 1, width: 'auto' },
   confirm: { flex: 2, width: 'auto' },
-});
+}));
