@@ -2,7 +2,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,24 +29,34 @@ export default function PlaylistDetailScreen() {
   const { session } = useAuth();
   const userId = session!.user.id;
 
-  const [detail, setDetail] = useState<PlaylistDetail | null>(null);
+  // Se guarda junto con el id que se pidió: al pasar a otra rutina desde "También te puede gustar"
+  // el detalle anterior deja de mostrarse en el mismo render, sin esperar a que llegue el nuevo
+  const [loaded, setLoaded] = useState<{ id: string; detail: PlaylistDetail } | null>(null);
+  const detail = loaded?.id === id ? loaded.detail : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'copy' | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setError(null);
-      setDetail(await playlistDetailService.load(id, userId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar la rutina.');
-    }
-  }, [id, userId]);
+  // "Reintentar" solo sube este contador para que el efecto vuelva a pedir la rutina
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    setDetail(null);
-    load();
-  }, [load]);
+    // Si se abre otra rutina antes de que llegue la respuesta, la respuesta vieja se descarta
+    let current = true;
+    playlistDetailService
+      .load(id, userId)
+      .then((data) => {
+        if (!current) return;
+        setLoaded({ id, detail: data });
+        setError(null);
+      })
+      .catch((err) => {
+        if (current) setError(err instanceof Error ? err.message : 'No se pudo cargar la rutina.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [id, userId, attempt]);
 
   // Al abrir otra rutina desde "También te puede gustar" (o en web, al venir del Home) empezar arriba
   useEffect(() => {
@@ -58,9 +68,12 @@ export default function PlaylistDetailScreen() {
     setBusy('save');
     try {
       const saved = await playlistDetailService.toggleSave(id, userId, detail.stats.saved_by_me);
-      setDetail({
-        ...detail,
-        stats: { ...detail.stats, saved_by_me: saved, saves: detail.stats.saves + (saved ? 1 : -1) },
+      setLoaded({
+        id,
+        detail: {
+          ...detail,
+          stats: { ...detail.stats, saved_by_me: saved, saves: detail.stats.saves + (saved ? 1 : -1) },
+        },
       });
     } catch (err) {
       notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
@@ -99,7 +112,7 @@ export default function PlaylistDetailScreen() {
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" variant="ghost" onPress={load} />
+            <Button title="Reintentar" variant="ghost" onPress={() => setAttempt((n) => n + 1)} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -110,7 +123,10 @@ export default function PlaylistDetailScreen() {
 
   const { summary, blocks, stats, owners } = detail;
   const owner = owners[summary.owner_id!];
-  let exerciseNumber = 0;
+  // Número que se muestra en cada ejercicio; los bloques especiales no cuentan
+  const exerciseNumbers = blocks.map((b, i) =>
+    b.kind === 'EXERCISE' ? blocks.slice(0, i + 1).filter((x) => x.kind === 'EXERCISE').length : 0,
+  );
 
   return (
     <View style={styles.root}>
@@ -194,17 +210,14 @@ export default function PlaylistDetailScreen() {
             <Text style={styles.sectionMeta}>{detail.totalSets} series totales</Text>
           </View>
           <View style={styles.blocks}>
-            {blocks.map((b) => {
-              if (b.kind === 'EXERCISE') exerciseNumber += 1;
-              return (
-                <BlockRow
-                  key={b.id}
-                  block={b}
-                  index={b.kind === 'EXERCISE' ? exerciseNumber : 0}
-                  onPress={() => notify('Próximamente', 'El detalle de ejercicio es una de las siguientes pantallas.')}
-                />
-              );
-            })}
+            {blocks.map((b, i) => (
+              <BlockRow
+                key={b.id}
+                block={b}
+                index={exerciseNumbers[i]}
+                onPress={b.exercise ? () => router.push(`/exercises/${b.exercise!.id}`) : undefined}
+              />
+            ))}
           </View>
         </View>
 
