@@ -18,7 +18,9 @@ import {
   BIO_MAX,
   DAYS_OPTIONS,
   DURATION_OPTIONS,
+  CONDITION_OPTIONS,
   GOAL_OPTIONS,
+  INJURY_OPTIONS,
   LEVEL_OPTIONS,
   profileService,
   toEditInput,
@@ -175,6 +177,45 @@ export default function EditProfileScreen() {
                 label={o.label}
                 active={form.sessionMinutes === o.value}
                 onPress={() => update('sessionMinutes', o.value)}
+              />
+            ))}
+          </View>
+        </Section>
+
+        {/* Datos de salud: solo los ve el usuario; ajustan las recomendaciones */}
+        <Section title="LESIONES O MOLESTIAS">
+          <View style={styles.chips}>
+            {INJURY_OPTIONS.map((o) => (
+              <Chip
+                key={o.value}
+                label={o.label}
+                active={form.injuries.includes(o.value)}
+                onPress={() =>
+                  update(
+                    'injuries',
+                    form.injuries.includes(o.value) ? form.injuries.filter((v) => v !== o.value) : [...form.injuries, o.value],
+                  )
+                }
+              />
+            ))}
+          </View>
+        </Section>
+
+        <Section title="CONDICIONES DE SALUD">
+          <View style={styles.chips}>
+            {CONDITION_OPTIONS.map((o) => (
+              <Chip
+                key={o.value}
+                label={o.label}
+                active={form.conditions.includes(o.value)}
+                onPress={() =>
+                  update(
+                    'conditions',
+                    form.conditions.includes(o.value)
+                      ? form.conditions.filter((v) => v !== o.value)
+                      : [...form.conditions, o.value],
+                  )
+                }
               />
             ))}
           </View>

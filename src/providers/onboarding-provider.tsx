@@ -5,7 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { EMPTY_ANSWERS, type OnboardingAnswers } from '@/services/profile.service';
 
 // Orden de los pasos (rutas dentro de src/app/onboarding)
-export const ONBOARDING_STEPS = ['goal', 'level', 'frequency', 'duration', 'equipment', 'body'] as const;
+export const ONBOARDING_STEPS = ['goal', 'level', 'frequency', 'duration', 'equipment', 'health', 'body'] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 type Ctx = {

@@ -8,12 +8,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SegmentedProgress } from '@/components/session/segmented-progress';
 import { LoadSuggestionCard } from '@/components/session/load-suggestion-card';
+import { useAuth } from '@/providers/auth-provider';
 import { RpeSheet } from '@/components/session/rpe-sheet';
 import { SetRow } from '@/components/session/set-row';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { MUSCLE_LABELS } from '@/lib/labels';
 import { notify } from '@/lib/notify';
+import { injuriesAffecting, injuryLabel } from '@/services/profile.service';
 import { sessionService, type ActiveSession, type PlannedSet, type SessionFeedback } from '@/services/session.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
@@ -38,6 +40,7 @@ export default function SessionScreen() {
   const [finishError, setFinishError] = useState<string | null>(null);
   // Ejercicios (por itemId) en los que ya se aplicó la sugerencia de carga
   const [applied, setApplied] = useState<string[]>([]);
+  const { profile } = useAuth();
   // Momento en que se completó la última serie: sirve para medir el descanso real (RF-22)
   const lastDoneAt = useRef<number | null>(null);
 
@@ -164,6 +167,8 @@ export default function SessionScreen() {
 
   const isLast = index === session.exercises.length - 1;
   const allDone = exercise.sets.every((s) => s.done);
+  // Lesiones declaradas en el perfil que este ejercicio carga
+  const cautions = injuriesAffecting(profile?.injuries ?? [], exercise.muscleGroup);
 
   return (
     <View style={styles.root}>
@@ -202,6 +207,15 @@ export default function SessionScreen() {
             </Text>
           </View>
         </View>
+
+        {cautions.length > 0 && (
+          <View style={styles.caution} accessibilityRole="alert">
+            <Text style={styles.cautionText}>
+              Cuida tu {cautions.map((c) => injuryLabel(c).toLowerCase()).join(' y ')}: si sientes dolor, baja la carga o
+              salta este ejercicio.
+            </Text>
+          </View>
+        )}
 
         {exercise.suggestion && !allDone && (
           <LoadSuggestionCard
@@ -307,6 +321,14 @@ const useStyles = makeStyles((colors) => ({
   titleBlock: { gap: 4 },
   title: { ...typography.titleXL, color: colors.neutral100 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  caution: {
+    padding: 12,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.primary300,
+    backgroundColor: colors.neutral800,
+  },
+  cautionText: { ...typography.bodySmMedium, color: colors.neutral100 },
   meta: { ...typography.bodyMdMedium, color: colors.neutral200 },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.primary500 },
   media: {

@@ -53,7 +53,49 @@ export const EQUIPMENT_OPTIONS = [
 ] as const;
 export type EquipmentChoice = (typeof EQUIPMENT_OPTIONS)[number]['value'];
 
-// Paso 6 — datos físicos (opcionales)
+// Paso 6 — salud (opcional) → user_profiles.injuries / health_conditions.
+// Las recomendaciones bajan las rutinas que cargan la zona lesionada y, con una condición de
+// precaución, no sugieren subir de nivel (ver muscles_to_protect y recommend_playlists).
+export const INJURY_OPTIONS = [
+  { value: 'KNEE', label: 'Rodilla' },
+  { value: 'LOWER_BACK', label: 'Espalda baja' },
+  { value: 'SHOULDER', label: 'Hombro' },
+  { value: 'WRIST', label: 'Muñeca' },
+  { value: 'ANKLE', label: 'Tobillo' },
+  { value: 'HIP', label: 'Cadera' },
+  { value: 'NECK', label: 'Cuello' },
+] as const;
+export type Injury = (typeof INJURY_OPTIONS)[number]['value'];
+
+export const CONDITION_OPTIONS = [
+  { value: 'HYPERTENSION', label: 'Hipertensión' },
+  { value: 'HEART', label: 'Condición cardíaca' },
+  { value: 'ASTHMA', label: 'Asma' },
+  { value: 'DIABETES', label: 'Diabetes' },
+  { value: 'PREGNANCY', label: 'Embarazo' },
+  { value: 'RECENT_SURGERY', label: 'Cirugía reciente' },
+] as const;
+export type Condition = (typeof CONDITION_OPTIONS)[number]['value'];
+
+/** Mismo mapeo que muscles_to_protect en la base: qué grupos musculares cuidar por cada lesión. */
+const PROTECTED_MUSCLES: Record<Injury, string[]> = {
+  KNEE: ['legs'],
+  ANKLE: ['legs'],
+  HIP: ['legs'],
+  LOWER_BACK: ['back'],
+  SHOULDER: ['shoulders', 'chest'],
+  WRIST: ['arms'],
+  NECK: ['neck', 'shoulders'],
+};
+
+/** Lesiones del usuario que afectan a un grupo muscular (para avisar en el reproductor). */
+export const injuriesAffecting = (injuries: readonly string[], muscleGroup: string) =>
+  (injuries as Injury[]).filter((i) => PROTECTED_MUSCLES[i]?.includes(muscleGroup));
+
+export const injuryLabel = (v: string) => INJURY_OPTIONS.find((o) => o.value === v)?.label ?? v;
+export const conditionLabel = (v: string) => CONDITION_OPTIONS.find((o) => o.value === v)?.label ?? v;
+
+// Paso 7 — datos físicos (opcionales)
 export const SEX_OPTIONS = [
   { value: 'MALE', label: 'Hombre' },
   { value: 'FEMALE', label: 'Mujer' },
@@ -67,6 +109,7 @@ export type OnboardingAnswers = {
   daysPerWeek: number | null;
   sessionMinutes: SessionMinutes | null;
   equipment: EquipmentChoice[];
+  health: { injuries: Injury[]; conditions: Condition[] };
   body: { age: string; sex: Sex | null; heightCm: string; weightKg: string };
 };
 
@@ -76,6 +119,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   daysPerWeek: null,
   sessionMinutes: null,
   equipment: [],
+  health: { injuries: [], conditions: [] },
   body: { age: '', sex: null, heightCm: '', weightKg: '' },
 };
 
@@ -109,6 +153,8 @@ function toProfileUpdate(a: OnboardingAnswers): UserProfileUpdate {
     training_days_per_week: a.daysPerWeek,
     session_minutes: a.sessionMinutes,
     equipment: [...equipment],
+    injuries: a.health.injuries,
+    health_conditions: a.health.conditions,
     birth_year: age === null ? null : new Date().getFullYear() - Math.round(age),
     sex: a.body.sex,
     height_cm: toNumber(a.body.heightCm),
@@ -134,6 +180,8 @@ export type ProfileEditInput = {
   level: Level;
   daysPerWeek: number | null;
   sessionMinutes: SessionMinutes | null;
+  injuries: Injury[];
+  conditions: Condition[];
 };
 
 export type ProfileEditErrors = Partial<Record<'displayName' | 'bio' | 'weightKg' | 'heightCm' | 'goals' | 'photo', string>>;
@@ -148,6 +196,8 @@ export function toEditInput(p: UserProfile): ProfileEditInput {
     level: (p.level ?? 'beginner') as Level,
     daysPerWeek: p.training_days_per_week,
     sessionMinutes: p.session_minutes as SessionMinutes | null,
+    injuries: (p.injuries ?? []) as Injury[],
+    conditions: (p.health_conditions ?? []) as Condition[],
   };
 }
 
@@ -197,6 +247,8 @@ export const profileService = {
       level: input.level,
       training_days_per_week: input.daysPerWeek,
       session_minutes: input.sessionMinutes,
+      injuries: input.injuries,
+      health_conditions: input.conditions,
     };
 
     if (photo) {

@@ -15,7 +15,7 @@ import { ThemeSelector } from '@/components/ui/theme-selector';
 import { confirm, notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { authService } from '@/services/auth.service';
-import { goalLabel, levelLabel, profileService } from '@/services/profile.service';
+import { conditionLabel, goalLabel, injuryLabel, levelLabel, profileService } from '@/services/profile.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
 
@@ -135,6 +135,26 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Solo se muestra si declaró algo; estos datos no son públicos */}
+        {(profile.injuries.length > 0 || profile.health_conditions.length > 0) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionLabel}>SALUD</Text>
+            <View style={styles.goals}>
+              {profile.injuries.map((i) => (
+                <View key={i} style={styles.healthTag}>
+                  <Text style={styles.healthText}>{injuryLabel(i)}</Text>
+                </View>
+              ))}
+              {profile.health_conditions.map((c) => (
+                <View key={c} style={styles.healthTag}>
+                  <Text style={styles.healthText}>{conditionLabel(c)}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.muted}>Las recomendaciones evitan cargar estas zonas. Solo tú ves estos datos.</Text>
+          </View>
+        )}
+
         <ThemeSelector />
 
         <View style={styles.actions}>
@@ -185,6 +205,16 @@ const useStyles = makeStyles((colors) => ({
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   goal: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: colors.primary100 },
   goalText: { ...typography.bodySmMedium, color: colors.onPrimarySoft },
+  healthTag: {
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    justifyContent: 'center',
+    backgroundColor: colors.neutral800,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  healthText: { ...typography.bodySmMedium, color: colors.neutral100 },
   muted: { ...typography.bodyMdRegular, color: colors.neutral500 },
   actions: { gap: 18, alignItems: 'center' },
   delete: { paddingVertical: 6, borderRadius: radii.xs },

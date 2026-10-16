@@ -1,4 +1,4 @@
-// Paso 6 (último, opcional) — edad, sexo, altura y peso. Sirven para calorías (fórmula MET, RF-26)
+// Paso 7 (último, opcional) — edad, sexo, altura y peso. Sirven para calorías (fórmula MET, RF-26)
 // y para ver tu progreso. Al terminar se guardan TODAS las respuestas del onboarding.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
