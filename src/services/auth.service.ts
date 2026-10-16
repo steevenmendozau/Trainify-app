@@ -1,4 +1,4 @@
-// AuthService — reglas de negocio de registro / inicio de sesión (CU-01, CU-02, CU-03).
+// AuthService — reglas de negocio de registro, inicio de sesión y recuperación de contraseña (CU-01, CU-02, CU-03).
 // Valida antes de llamar al repositorio y traduce los errores de Supabase a mensajes para el usuario.
 import { authRepository } from '@/repositories/auth.repository';
 
@@ -28,7 +28,22 @@ const AUTH_ERRORS: Record<string, AuthError> = {
   over_email_send_rate_limit: new AuthError('Enviamos demasiados correos. Espera unos minutos e intenta de nuevo.'),
   over_request_rate_limit: new AuthError('Demasiados intentos. Espera un momento y vuelve a intentar.'),
   signup_disabled: new AuthError('El registro está deshabilitado temporalmente.'),
+  same_password: new AuthError('La nueva contraseña debe ser distinta a la anterior.', 'password'),
+  otp_expired: new AuthError('El enlace ya expiró. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
+  flow_state_expired: new AuthError('El enlace ya expiró. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
+  session_not_found: new AuthError('El enlace ya no es válido. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
 };
+
+const INVALID_RECOVERY_LINK = new AuthError('El enlace no es válido o ya se usó. Pide uno nuevo desde "¿Olvidaste tu contraseña?".');
+
+/** Parámetros del enlace, vengan en la query (?code=…) o en el fragmento (#access_token=…). */
+function linkParams(url: string) {
+  const params = new URLSearchParams();
+  for (const part of [url.split('#')[1], url.split('#')[0]!.split('?')[1]]) {
+    new URLSearchParams(part ?? '').forEach((value, key) => params.set(key, value));
+  }
+  return params;
+}
 
 function mapSupabaseError(error: { message: string; code?: string }): AuthError {
   if (error.code && AUTH_ERRORS[error.code]) return AUTH_ERRORS[error.code];
@@ -79,5 +94,43 @@ export const authService = {
 
   async signOut() {
     await authRepository.signOut();
+  },
+
+  /**
+   * CU-03: abre la sesión de recuperación que trae el enlace del correo (trainify://reset-password).
+   * Si el enlace no trae tokens pero ya hay sesión (se abrió de nuevo la pantalla), sirve igual.
+   */
+  async startPasswordRecovery(url: string | null) {
+    const params = linkParams(url ?? '');
+    if (params.get('error_code') || params.get('error')) {
+      throw AUTH_ERRORS[params.get('error_code') ?? ''] ?? INVALID_RECOVERY_LINK;
+    }
+    const code = params.get('code');
+    const accessToken = params.get('access_token');
+    const refreshToken = params.get('refresh_token');
+
+    if (code) {
+      const { error } = await authRepository.exchangeCodeForSession(code);
+      if (error) throw AUTH_ERRORS[error.code ?? ''] ?? INVALID_RECOVERY_LINK;
+      return;
+    }
+    if (accessToken && refreshToken) {
+      const { error } = await authRepository.setSession(accessToken, refreshToken);
+      if (error) throw AUTH_ERRORS[error.code ?? ''] ?? INVALID_RECOVERY_LINK;
+      return;
+    }
+    const { data } = await authRepository.getSession();
+    if (!data.session) throw INVALID_RECOVERY_LINK;
+  },
+
+  /** Guarda la contraseña nueva y cierra la sesión para que entre con ella (RF-03). */
+  async updatePassword(password: string, confirm: string) {
+    if (password.length < MIN_PASSWORD)
+      throw new AuthError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`, 'password');
+    if (password !== confirm) throw new AuthError('Las contraseñas no coinciden.', 'confirm');
+
+    const { error } = await authRepository.updatePassword(password);
+    if (error) throw mapSupabaseError(error);
+    await authRepository.signOut('local');
   },
 };
