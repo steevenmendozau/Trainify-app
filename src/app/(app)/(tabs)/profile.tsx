@@ -105,6 +105,22 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver tu progreso y logros"
+          onPress={() => router.push('/progress')}
+          style={({ pressed }) => [styles.progressCard, pressed && styles.progressPressed]}>
+          <View style={styles.progressTexts}>
+            <Text style={styles.progressTitle}>Tu progreso</Text>
+            <Text style={styles.progressSubtitle}>Semana, racha, récords y logros</Text>
+          </View>
+          <Image
+            source={require('@/assets/figma/icon-chevron.svg')}
+            style={styles.progressChevron}
+            tintColor={colors.neutral50}
+          />
+        </Pressable>
+
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>TUS DATOS</Text>
           <View style={styles.row}>
@@ -205,6 +221,22 @@ const useStyles = makeStyles((colors) => ({
   goals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   goal: { height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: colors.primary100 },
   goalText: { ...typography.bodySmMedium, color: colors.onPrimarySoft },
+  progressCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: radii.lg,
+    backgroundColor: colors.neutral800,
+    borderWidth: 1,
+    borderColor: colors.primary300,
+  },
+  progressPressed: { opacity: 0.85 },
+  progressTexts: { flex: 1, gap: 2 },
+  progressTitle: { ...typography.cardTitleMd, color: colors.neutral50 },
+  progressSubtitle: { ...typography.bodySmRegular, color: colors.neutral400 },
+  // icon-chevron apunta a la izquierda
+  progressChevron: { width: 18, height: 18, transform: [{ rotate: '180deg' }] },
   healthTag: {
     height: 32,
     paddingHorizontal: 14,

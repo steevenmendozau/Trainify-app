@@ -73,7 +73,7 @@ export default function HomeScreen() {
             <Text style={styles.date}>{formatToday()}</Text>
           </View>
           <View style={styles.headerRight}>
-            <StreakPill days={data?.streak ?? 0} />
+            <StreakPill days={data?.streak ?? 0} onPress={() => router.push('/progress')} />
             <Avatar name={name} photoUrl={profile?.photo_url} size={42} />
           </View>
         </View>
