@@ -117,6 +117,7 @@ export default function HomeScreen() {
                       variant="wide"
                       playlist={p}
                       owner={data.owners[p.owner_id!]}
+                      reason={p.reason}
                       onPress={() => openPlaylist(p.id)}
                     />
                   ))}
