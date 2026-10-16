@@ -34,6 +34,22 @@ export type ActiveSession = {
   exercises: SessionExercise[];
 };
 
+// Valoración de esfuerzo percibido al terminar (RF-25)
+export const RPE_NOTE_MAX = 280;
+
+const RPE_LABELS: [number, string][] = [
+  [2, 'Muy fácil'],
+  [4, 'Fácil'],
+  [6, 'Moderado'],
+  [8, 'Difícil'],
+  [9, 'Muy difícil'],
+  [10, 'Esfuerzo máximo'],
+];
+
+export const rpeLabel = (rpe: number) => RPE_LABELS.find(([max]) => rpe <= max)?.[1] ?? '';
+
+export type SessionFeedback = { rpe: number; note: string };
+
 const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
   if (error) throw new Error(`No se pudo ${what}.`);
   return data as T;
@@ -126,8 +142,13 @@ export const sessionService = {
     await sessionRepository.logRest(sessionId, exercise.itemId, Math.round(seconds));
   },
 
-  async finish(sessionId: string, status: 'COMPLETED' | 'ABANDONED' = 'COMPLETED') {
-    const { error } = await sessionRepository.finish(sessionId, status);
+  /** Cierra la sesión. Sin feedback (el usuario omitió la valoración) igual queda completada (CU-11 FA-1). */
+  async finish(sessionId: string, status: 'COMPLETED' | 'ABANDONED' = 'COMPLETED', feedback?: SessionFeedback) {
+    if (feedback && (!Number.isInteger(feedback.rpe) || feedback.rpe < 1 || feedback.rpe > 10)) {
+      throw new Error('Elige un número del 1 al 10.');
+    }
+    const note = feedback?.note.trim().slice(0, RPE_NOTE_MAX) || null;
+    const { error } = await sessionRepository.finish(sessionId, status, feedback?.rpe ?? null, note);
     if (error) throw new Error('No se pudo cerrar la sesión.');
   },
 
