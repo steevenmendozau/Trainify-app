@@ -14,6 +14,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { DialogHost } from '@/components/ui/dialog-host';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { fontFamilies } from '@/theme/tokens';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -94,6 +95,7 @@ export default function RootLayout() {
           <AuthProvider>
             <RootNavigator />
           </AuthProvider>
+          <DialogHost />
         </ThemedNavigation>
       </ThemeProvider>
     </GestureHandlerRootView>

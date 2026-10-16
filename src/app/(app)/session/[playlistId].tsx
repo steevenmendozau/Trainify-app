@@ -17,6 +17,10 @@ import { sessionService, type ActiveSession, type PlannedSet, type SessionFeedba
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
 
+// Fuera del componente porque el React Compiler marca Date.now() como llamada impura en el render,
+// aunque aquí solo se usa dentro del manejador del check
+const nowMs = () => Date.now();
+
 export default function SessionScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -72,7 +76,7 @@ export default function SessionScreen() {
         await sessionService.completeSet(session.sessionId, exercise, set);
         updateSet(set.setNumber, { done: true });
         // Descanso real = tiempo desde la serie anterior menos el trabajo estimado
-        const now = Date.now();
+        const now = nowMs();
         if (lastDoneAt.current) {
           const work = set.durationSec ?? (set.reps ?? 10) * 3;
           await sessionService.logRest(session.sessionId, exercise, (now - lastDoneAt.current) / 1000 - work);
