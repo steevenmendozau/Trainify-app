@@ -1,7 +1,7 @@
 // Estado global de autenticación: sesión de Supabase + perfil del usuario.
 // Las pantallas lo consumen con useAuth(); el ruteo decide a dónde ir según session/profile.
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import type { UserProfile } from '@/repositories/profile.repository';
 import { authRepository } from '@/repositories/auth.repository';
@@ -28,11 +28,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initializing, setInitializing] = useState(true);
   // De qué usuario es el perfil cargado: si no coincide con la sesión, el perfil todavía viene
   const [profileOwner, setProfileOwner] = useState<string | null>(null);
+  // Copia del dueño del perfil para leerla dentro del listener de Supabase sin volver a suscribirse
+  const currentUserId = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (current: Session | null) => {
     if (!current) {
       setProfile(null);
       setProfileOwner(null);
+      currentUserId.current = null;
       return;
     }
     try {
@@ -41,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     }
     setProfileOwner(current.user.id);
+    currentUserId.current = current.user.id;
   }, []);
 
   useEffect(() => {
@@ -61,8 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setInitializing(false);
     });
 
-    const { data: listener } = authRepository.onAuthStateChange((_event, next) => {
+    const { data: listener } = authRepository.onAuthStateChange((event, next) => {
       setSession(next);
+      // En web, Supabase vuelve a emitir SIGNED_IN cada vez que la pestaña recupera el foco, y
+      // TOKEN_REFRESHED cada vez que renueva el JWT: si el usuario es el mismo, el perfil no cambió
+      const sameUser = !!next && next.user.id === currentUserId.current;
+      if (sameUser && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) return;
       // fuera del callback: Supabase recomienda no llamar a la API dentro de onAuthStateChange
       setTimeout(() => loadProfile(next), 0);
     });
