@@ -58,6 +58,11 @@ export const sessionRepository = {
     return supabase.rpc('get_previous_sets', { p_exercise_id: exerciseId });
   },
 
+  /** Sobrecarga progresiva (RF-26): kilos o repeticiones sugeridos según las últimas 3 sesiones. */
+  suggestLoad(exerciseId: string) {
+    return supabase.rpc('suggest_load', { p_exercise_id: exerciseId });
+  },
+
   finish(sessionId: string, status: 'COMPLETED' | 'ABANDONED', rpe?: number | null, note?: string | null) {
     return supabase.rpc('finish_session', {
       p_session_id: sessionId,

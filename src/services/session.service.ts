@@ -1,6 +1,6 @@
 // WorkoutSessionService — lógica del modo reproducción (patrón State del SRS §7.5).
-// Prepara los ejercicios con sus series planificadas, los valores de la sesión anterior
-// y el descanso sugerido; registra cada serie y cierra la sesión.
+// Prepara los ejercicios con sus series planificadas, los valores de la sesión anterior,
+// el descanso sugerido y la sugerencia de carga; registra cada serie y cierra la sesión.
 import { playlistRepository } from '@/repositories/playlist.repository';
 import { sessionRepository, type SessionSummary } from '@/repositories/session.repository';
 import type { PlaylistBlock } from '@/services/playlist-detail.service';
@@ -15,6 +15,18 @@ export type PlannedSet = {
   previous: { weightKg: number | null; reps: number | null } | null;
 };
 
+/**
+ * Sugerencia de carga para hoy (RF-26). Con peso se ajustan los kilos; en ejercicios de peso
+ * corporal, las repeticiones. Solo existe cuando conviene subir o bajar: "mantener" no se muestra.
+ */
+export type LoadSuggestion = {
+  kind: 'weight' | 'reps';
+  action: 'INCREASE' | 'DECREASE';
+  current: number;
+  suggested: number;
+  reason: string;
+};
+
 export type SessionExercise = {
   itemId: string;
   exerciseId: string;
@@ -24,6 +36,7 @@ export type SessionExercise = {
   restSec: number;
   /** Descanso que suele tomar el usuario en este ejercicio (RF-22) */
   suggestedRestSec: number | null;
+  suggestion: LoadSuggestion | null;
   sets: PlannedSet[];
 };
 
@@ -55,6 +68,26 @@ const unwrap = <T>({ data, error }: { data: T | null; error: { message: string }
   return data as T;
 };
 
+// Si la sugerencia falla la sesión arranca igual, solo que sin ella
+async function loadSuggestion(exerciseId: string): Promise<LoadSuggestion | null> {
+  const { data, error } = await sessionRepository.suggestLoad(exerciseId);
+  const row = data?.[0];
+  if (error || !row || (row.action !== 'INCREASE' && row.action !== 'DECREASE')) return null;
+  if (row.suggested_weight_kg != null && row.last_weight_kg != null) {
+    return {
+      kind: 'weight',
+      action: row.action,
+      current: Number(row.last_weight_kg),
+      suggested: Number(row.suggested_weight_kg),
+      reason: row.reason,
+    };
+  }
+  if (row.suggested_reps != null && row.last_reps != null) {
+    return { kind: 'reps', action: row.action, current: row.last_reps, suggested: row.suggested_reps, reason: row.reason };
+  }
+  return null;
+}
+
 export const sessionService = {
   /** Retoma la sesión en curso de la playlist o crea una nueva (CU-10). */
   async startOrResume(playlistId: string): Promise<ActiveSession> {
@@ -76,15 +109,16 @@ export const sessionService = {
       Boolean(b.kind === 'EXERCISE' && b.exercise),
     );
 
-    // Valores de la sesión anterior, un pedido por ejercicio (en paralelo)
-    const previousByExercise = Object.fromEntries(
-      await Promise.all(
-        exerciseBlocks.map(async (b) => {
-          const rows = unwrap(await sessionRepository.previousSets(b.exercise.id), 'cargar tu historial') ?? [];
-          return [b.exercise.id, rows] as const;
-        }),
+    // Valores de la sesión anterior y sugerencia de carga, un pedido de cada uno por ejercicio (en paralelo)
+    const exerciseIds = [...new Set(exerciseBlocks.map((b) => b.exercise.id))];
+    const [previousRows, suggestions] = await Promise.all([
+      Promise.all(
+        exerciseIds.map(async (id) => unwrap(await sessionRepository.previousSets(id), 'cargar tu historial') ?? []),
       ),
-    );
+      Promise.all(exerciseIds.map(loadSuggestion)),
+    ]);
+    const previousByExercise = Object.fromEntries(exerciseIds.map((id, i) => [id, previousRows[i]]));
+    const suggestionByExercise = Object.fromEntries(exerciseIds.map((id, i) => [id, suggestions[i]]));
 
     const exercises: SessionExercise[] = exerciseBlocks.map((b) => {
       const previous = previousByExercise[b.exercise.id] ?? [];
@@ -97,6 +131,7 @@ export const sessionService = {
         mediaUrl: b.exercise.media_url ?? b.exercise.thumbnail_url,
         restSec: b.rest_sec ?? 60,
         suggestedRestSec: rest?.suggested_rest_sec ?? null,
+        suggestion: suggestionByExercise[b.exercise.id] ?? null,
         sets: Array.from({ length: b.sets ?? 1 }, (_, i) => {
           const setNumber = i + 1;
           const logged = logs.find((l) => l.playlist_item_id === b.id && l.set_number === setNumber);
