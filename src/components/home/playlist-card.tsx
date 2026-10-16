@@ -21,10 +21,12 @@ type Props = {
   playlist: PlaylistCardData;
   owner?: PublicProfile;
   variant?: keyof typeof SIZES;
+  /** Por qué se recomienda (solo en "Exclusivo para ti") */
+  reason?: string;
   onPress?: () => void;
 };
 
-export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: Props) {
+export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPress }: Props) {
   const styles = useStyles();
   const size = SIZES[variant];
   const cover = variant === 'wide' ? playlist.cover_url : (playlist.cover_thumb_url ?? playlist.cover_url);
@@ -32,7 +34,7 @@ export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: P
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={playlist.name ?? 'Playlist'}
+      accessibilityLabel={[playlist.name ?? 'Playlist', reason].filter(Boolean).join('. ')}
       onPress={onPress}
       style={({ pressed }) => [{ width: size.width }, styles.card, pressed && styles.pressed]}>
       <View style={[styles.image, { height: size.imageHeight }]}>
@@ -47,6 +49,11 @@ export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: P
             {muscleList(playlist.muscle_groups) || `${playlist.exercise_count} ejercicios`}
           </Text>
         </View>
+        {!!reason && (
+          <Text style={styles.reason} numberOfLines={2}>
+            {reason}
+          </Text>
+        )}
         <OwnerTag owner={owner} />
       </View>
     </Pressable>
@@ -61,4 +68,5 @@ const useStyles = makeStyles((colors) => ({
   titleBlock: { gap: 2 },
   title: { color: colors.neutral50 },
   subtitle: { ...typography.cardSubtitle, color: colors.neutral500 },
+  reason: { ...typography.bodySmMedium, color: colors.primary300 },
 }));

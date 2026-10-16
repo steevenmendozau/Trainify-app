@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SegmentedProgress } from '@/components/session/segmented-progress';
+import { LoadSuggestionCard } from '@/components/session/load-suggestion-card';
 import { RpeSheet } from '@/components/session/rpe-sheet';
 import { SetRow } from '@/components/session/set-row';
 import { BackButton } from '@/components/ui/back-button';
@@ -35,6 +36,8 @@ export default function SessionScreen() {
   // Valoración de esfuerzo (RF-25): se pide al tocar "Terminar", antes de cerrar la sesión
   const [askingRpe, setAskingRpe] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  // Ejercicios (por itemId) en los que ya se aplicó la sugerencia de carga
+  const [applied, setApplied] = useState<string[]>([]);
   // Momento en que se completó la última serie: sirve para medir el descanso real (RF-22)
   const lastDoneAt = useRef<number | null>(null);
 
@@ -64,6 +67,16 @@ export default function SessionScreen() {
     },
     [index],
   );
+
+  // Copia la carga sugerida a las series que faltan del ejercicio actual
+  const applySuggestion = () => {
+    const suggestion = exercise?.suggestion;
+    if (!exercise || !suggestion) return;
+    const patch: Partial<PlannedSet> =
+      suggestion.kind === 'weight' ? { weightKg: suggestion.suggested } : { reps: suggestion.suggested };
+    for (const set of exercise.sets) if (!set.done) updateSet(set.setNumber, patch);
+    setApplied((list) => [...list, exercise.itemId]);
+  };
 
   const onToggleDone = async (set: PlannedSet) => {
     if (!session || !exercise) return;
@@ -189,6 +202,14 @@ export default function SessionScreen() {
             </Text>
           </View>
         </View>
+
+        {exercise.suggestion && !allDone && (
+          <LoadSuggestionCard
+            suggestion={exercise.suggestion}
+            applied={applied.includes(exercise.itemId)}
+            onApply={applySuggestion}
+          />
+        )}
 
         {/* Demostración del ejercicio (WebP animado del banco) */}
         <View style={styles.media}>

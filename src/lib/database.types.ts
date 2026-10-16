@@ -636,6 +636,8 @@ export type Database = {
           muscle_groups: string[]
           name: string
           owner_id: string
+          reason_kind: string
+          reason_ref: string
           score: number
         }[]
       }
@@ -694,9 +696,11 @@ export type Database = {
         Args: { p_exercise_id: string }
         Returns: {
           action: string
+          last_reps: number
           last_weight_kg: number
           reason: string
           sessions_considered: number
+          suggested_reps: number
           suggested_weight_kg: number
         }[]
       }

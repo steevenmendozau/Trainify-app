@@ -1,9 +1,10 @@
 // HomeService — arma las secciones del Home (Figma 210:255) en una sola carga paralela.
 //   Tus Rutinas      → playlists propias, con progreso si hay una sesión en curso
 //   <Categoría>      → playlists públicas del primer objetivo del usuario que tenga contenido
-//   Exclusivo para ti → recommend_playlists (objetivo, nivel, duración y equipamiento)
+//   Exclusivo para ti → recommend_playlists: perfil + historial (músculos descansados, rutinas que le
+//                       gustaron, esfuerzo de las últimas sesiones), con el motivo de cada una
 //   De la comunidad  → playlists públicas recientes (reemplaza "De quien sigues": seguir usuarios es v2)
-import { GOAL_CATEGORY_LABELS } from '@/lib/labels';
+import { GOAL_CATEGORY_LABELS, MUSCLE_LABELS } from '@/lib/labels';
 import {
   playlistRepository,
   type MyRoutine,
@@ -12,6 +13,7 @@ import {
   type RecommendedPlaylist,
 } from '@/repositories/playlist.repository';
 import type { UserProfile } from '@/repositories/profile.repository';
+import { levelLabel } from '@/services/profile.service';
 
 export type PlaylistCardData = Pick<
   PlaylistSummary,
@@ -22,7 +24,7 @@ export type HomeData = {
   streak: number;
   routines: MyRoutine[];
   category: { goal: string; label: string; items: PlaylistCardData[] } | null;
-  forYou: PlaylistCardData[];
+  forYou: (PlaylistCardData & { reason: string })[];
   community: PlaylistCardData[];
   owners: Record<string, PublicProfile>;
 };
@@ -31,6 +33,24 @@ const unwrap = <T>({ data, error }: { data: T | null; error: { message: string }
   if (error) throw new Error(`No se pudo cargar ${what}.`);
   return data as T;
 };
+
+/** Frase corta que explica por qué se recomienda la rutina (reason_kind / reason_ref de recommend_playlists). */
+export function recommendationReason({ reason_kind, reason_ref }: Pick<RecommendedPlaylist, 'reason_kind' | 'reason_ref'>) {
+  switch (reason_kind) {
+    case 'LEVEL_UP':
+      return `Para subir a ${levelLabel(reason_ref).toLowerCase()}: tus últimas sesiones fueron cómodas`;
+    case 'LEVEL_DOWN':
+      return 'Más liviana: tus últimas sesiones fueron muy exigentes';
+    case 'RESTED':
+      return `No entrenaste ${(MUSCLE_LABELS[reason_ref] ?? reason_ref).toLowerCase()} esta semana`;
+    case 'SIMILAR':
+      return `Parecida a ${reason_ref}`;
+    case 'GOAL':
+      return `Para tu objetivo: ${(GOAL_CATEGORY_LABELS[reason_ref] ?? reason_ref).toLowerCase()}`;
+    default:
+      return 'Acorde a tu nivel y equipamiento';
+  }
+}
 
 async function loadCategory(profile: UserProfile) {
   const fallback = ['STRENGTH', 'HYPERTROPHY', 'GENERAL_FITNESS'];
@@ -60,7 +80,7 @@ export const homeService = {
       streak,
       routines,
       category,
-      forYou,
+      forYou: forYou.map((p) => ({ ...p, reason: recommendationReason(p) })),
       community,
       owners: Object.fromEntries(owners.map((o) => [o.user_id, o])),
     };
