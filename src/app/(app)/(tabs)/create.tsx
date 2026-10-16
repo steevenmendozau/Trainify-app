@@ -5,13 +5,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { ComingSoon } from '@/components/ui/coming-soon';
+import { useI18n } from '@/i18n';
 
 export default function CreateScreen() {
+  const { t } = useI18n();
   return (
-    <ComingSoon title="Crear" description="Arma una rutina nueva o agrega tus propios ejercicios al banco.">
+    <ComingSoon title={t.home.createTitle} description={t.home.createSubtitle}>
       <View style={styles.actions}>
-        <Button title="Nueva rutina" onPress={() => router.push('/playlist/edit')} />
-        <Button title="Ver ejercicios" variant="ghost" onPress={() => router.push('/exercises')} />
+        <Button title={t.home.newRoutine} onPress={() => router.push('/playlist/edit')} />
+        <Button title={t.home.seeExercises} variant="ghost" onPress={() => router.push('/exercises')} />
       </View>
     </ComingSoon>
   );

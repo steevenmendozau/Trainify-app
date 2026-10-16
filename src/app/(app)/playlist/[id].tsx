@@ -18,10 +18,12 @@ import { useAuth } from '@/providers/auth-provider';
 import { playlistDetailService, type PlaylistDetail } from '@/services/playlist-detail.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k` : String(n));
 
 export default function PlaylistDetailScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -51,7 +53,7 @@ export default function PlaylistDetailScreen() {
         setError(null);
       })
       .catch((err) => {
-        if (current) setError(err instanceof Error ? err.message : 'No se pudo cargar la rutina.');
+        if (current) setError(err instanceof Error ? err.message : strings().loadErrors.playlist);
       });
     return () => {
       current = false;
@@ -76,7 +78,7 @@ export default function PlaylistDetailScreen() {
         },
       });
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setBusy(null);
     }
@@ -86,11 +88,11 @@ export default function PlaylistDetailScreen() {
     setBusy('copy');
     try {
       const newId = await playlistDetailService.duplicate(id);
-      notify('Rutina duplicada', 'Se guardó una copia en tu biblioteca. Puedes editarla sin afectar la original.', () =>
+      notify(t.playlist.duplicated, t.playlist.duplicatedBody, () =>
         router.replace(`/playlist/${newId}`),
       );
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setBusy(null);
     }
@@ -98,7 +100,7 @@ export default function PlaylistDetailScreen() {
 
   const onShare = () =>
     Share.share({
-      message: `Mira la rutina "${detail?.summary.name}" en Trainify: trainify://playlist/${id}`,
+      message: t.playlist.shareMessage(detail?.summary.name ?? '', `trainify://playlist/${id}`),
     }).catch(() => {});
 
   const onStart = () => router.push(`/session/${id}`);
@@ -112,7 +114,7 @@ export default function PlaylistDetailScreen() {
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" variant="ghost" onPress={() => setAttempt((n) => n + 1)} />
+            <Button title={t.common.retry} variant="ghost" onPress={() => setAttempt((n) => n + 1)} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -162,9 +164,9 @@ export default function PlaylistDetailScreen() {
 
           {/* Duración · ejercicios · veces guardada */}
           <View style={styles.stats}>
-            <Stat icon={require('@/assets/figma/icon-clock.svg')} label={`${summary.est_minutes} min`} />
-            <Stat icon={require('@/assets/figma/icon-dumbbell.svg')} label={`${summary.exercise_count} ejercicios`} />
-            <Stat icon={require('@/assets/figma/icon-heart-sm.svg')} label={compact(stats.saves)} a11y={`${stats.saves} guardados`} />
+            <Stat icon={require('@/assets/figma/icon-clock.svg')} label={t.common.min(summary.est_minutes ?? 0)} />
+            <Stat icon={require('@/assets/figma/icon-dumbbell.svg')} label={t.common.exercises(summary.exercise_count ?? 0)} />
+            <Stat icon={require('@/assets/figma/icon-heart-sm.svg')} label={compact(stats.saves)} a11y={t.playlist.saves(stats.saves)} />
           </View>
         </View>
 
@@ -175,12 +177,12 @@ export default function PlaylistDetailScreen() {
             onPress={onStart}
             style={({ pressed }) => [styles.start, pressed && styles.pressed]}>
             <Image source={require('@/assets/figma/icon-play-sm.svg')} style={styles.startIcon} />
-            <Text style={styles.startText}>Empezar</Text>
+            <Text style={styles.startText}>{t.playlist.start}</Text>
           </Pressable>
           {!detail.isOwn && (
             <CircleButton
               icon={require('@/assets/figma/icon-heart.svg')}
-              label={stats.saved_by_me ? 'Quitar de guardadas' : 'Guardar rutina'}
+              label={stats.saved_by_me ? t.playlist.unsave : t.playlist.save}
               active={stats.saved_by_me}
               loading={busy === 'save'}
               onPress={onToggleSave}
@@ -190,24 +192,24 @@ export default function PlaylistDetailScreen() {
           {detail.isOwn && (
             <CircleButton
               icon={require('@/assets/figma/icon-edit.svg')}
-              label="Editar rutina"
+              label={t.playlist.edit}
               onPress={() => router.push({ pathname: '/playlist/edit', params: { id } })}
             />
           )}
           <CircleButton
             icon={require('@/assets/figma/icon-copy.svg')}
-            label="Duplicar en mi biblioteca"
+            label={t.playlist.duplicate}
             loading={busy === 'copy'}
             onPress={onDuplicate}
           />
-          <CircleButton icon={require('@/assets/figma/icon-share.svg')} label="Compartir" onPress={onShare} />
+          <CircleButton icon={require('@/assets/figma/icon-share.svg')} label={t.playlist.share} onPress={onShare} />
         </View>
 
         {/* Bloques */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Ejercicios</Text>
-            <Text style={styles.sectionMeta}>{detail.totalSets} series totales</Text>
+            <Text style={styles.sectionTitle}>{t.playlist.exercises}</Text>
+            <Text style={styles.sectionMeta}>{t.playlist.totalSets(detail.totalSets)}</Text>
           </View>
           <View style={styles.blocks}>
             {blocks.map((b, i) => (
@@ -224,7 +226,7 @@ export default function PlaylistDetailScreen() {
         {/* También te puede gustar */}
         {detail.related.length > 0 && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, styles.padded]}>También te puede gustar</Text>
+            <Text style={[styles.sectionTitle, styles.padded]}>{t.playlist.related}</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -233,7 +235,7 @@ export default function PlaylistDetailScreen() {
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
-                  accessibilityLabel={p.name ?? 'Rutina'}
+                  accessibilityLabel={p.name ?? t.common.playlist}
                   onPress={() => router.push(`/playlist/${p.id}`)}
                   style={({ pressed }) => [styles.related, pressed && styles.pressed]}>
                   <View style={styles.relatedImage}>

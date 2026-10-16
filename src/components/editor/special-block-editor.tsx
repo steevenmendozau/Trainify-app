@@ -6,13 +6,14 @@ import { Text, View } from 'react-native';
 
 import { TextField } from '@/components/ui/text-field';
 import { LIMITS, type DraftErrors, type DraftSpecial } from '@/services/playlist-editor.service';
-import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
+import { specialBlockLabel } from '@/services/playlist-detail.service';
 import { radii, typography } from '@/theme/tokens';
 
 import { BlockActions, DragHandle } from './block-controls';
 import { NumberStepper } from './number-stepper';
 import { SPECIAL_KIND_UI, formatDuration } from './special-kinds';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Patch = Partial<Pick<DraftSpecial, 'duration_sec' | 'notes'>>;
 
@@ -28,10 +29,11 @@ type Props = {
 };
 
 export function SpecialBlockEditor({ block, errors, onChange, onRemove, onMoveUp, onMoveDown, onDrag }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const ui = SPECIAL_KIND_UI[block.kind];
-  const label = SPECIAL_BLOCK_LABELS[block.kind] ?? block.kind;
+  const label = specialBlockLabel(block.kind);
 
   return (
     <View style={[styles.card, !!errors && styles.cardError]}>
@@ -54,7 +56,7 @@ export function SpecialBlockEditor({ block, errors, onChange, onRemove, onMoveUp
       </View>
 
       <NumberStepper
-        label="Duración"
+        label={t.editor.duration}
         value={block.duration_sec}
         onChange={(duration_sec) => onChange({ duration_sec })}
         step={ui.step}
@@ -69,10 +71,10 @@ export function SpecialBlockEditor({ block, errors, onChange, onRemove, onMoveUp
         <TextField
           value={block.notes ?? ''}
           onChangeText={(v) => onChange({ notes: v === '' ? null : v })}
-          placeholder={ui.placeholder}
+          placeholder={t.editor.notePlaceholders[block.kind]}
           maxLength={LIMITS.notes}
           error={errors?.notes}
-          accessibilityLabel={`Nota de ${label.toLowerCase()}`}
+          accessibilityLabel={t.editor.noteOf(label.toLowerCase())}
         />
       </View>
     </View>

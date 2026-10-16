@@ -13,18 +13,20 @@ import { RpeSheet } from '@/components/session/rpe-sheet';
 import { SetRow } from '@/components/session/set-row';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
-import { MUSCLE_LABELS } from '@/lib/labels';
+import { muscleLabel } from '@/lib/labels';
 import { notify } from '@/lib/notify';
 import { injuriesAffecting, injuryLabel } from '@/services/profile.service';
 import { sessionService, type ActiveSession, type PlannedSet, type SessionFeedback } from '@/services/session.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 // Fuera del componente porque el React Compiler marca Date.now() como llamada impura en el render,
 // aunque aquí solo se usa dentro del manejador del check
 const nowMs = () => Date.now();
 
 export default function SessionScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { playlistId } = useLocalSearchParams<{ playlistId: string }>();
@@ -53,7 +55,7 @@ export default function SessionScreen() {
         const pending = s.exercises.findIndex((e) => e.sets.some((set) => !set.done));
         setIndex(pending === -1 ? s.exercises.length - 1 : pending);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'No se pudo iniciar la sesión.'));
+      .catch((err) => setError(err instanceof Error ? err.message : strings().session.startError));
   }, [playlistId]);
 
   const exercise = session?.exercises[index];
@@ -100,7 +102,7 @@ export default function SessionScreen() {
         lastDoneAt.current = now;
       }
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setBusySet(null);
     }
@@ -145,7 +147,7 @@ export default function SessionScreen() {
       setAskingRpe(false);
       router.replace(`/summary/${session.sessionId}`);
     } catch (err) {
-      setFinishError(err instanceof Error ? err.message : 'Ocurrió un error.');
+      setFinishError(err instanceof Error ? err.message : t.common.genericError);
       setFinishing(false);
     }
   };
@@ -156,7 +158,7 @@ export default function SessionScreen() {
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Volver" variant="ghost" onPress={() => router.back()} />
+            <Button title={t.common.back} variant="ghost" onPress={() => router.back()} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -183,7 +185,7 @@ export default function SessionScreen() {
         <View style={styles.headerRow}>
           <BackButton onPress={() => router.back()} />
           <View style={styles.headerCenter}>
-            <Text style={styles.overline}>EN SESIÓN</Text>
+            <Text style={styles.overline}>{t.session.inSession}</Text>
             <Text style={styles.playlistName} numberOfLines={1}>
               {session.playlistName}
             </Text>
@@ -199,7 +201,7 @@ export default function SessionScreen() {
         <View style={styles.titleBlock}>
           <Text style={styles.title}>{exercise.name}</Text>
           <View style={styles.metaRow}>
-            <Text style={styles.meta}>{MUSCLE_LABELS[exercise.muscleGroup] ?? exercise.muscleGroup}</Text>
+            <Text style={styles.meta}>{muscleLabel(exercise.muscleGroup)}</Text>
             <View style={styles.dot} />
             <Text style={styles.meta}>
               {exercise.sets.length}×{exercise.sets[0]?.reps ?? `${exercise.sets[0]?.durationSec}s`}
@@ -211,8 +213,7 @@ export default function SessionScreen() {
         {cautions.length > 0 && (
           <View style={styles.caution} accessibilityRole="alert">
             <Text style={styles.cautionText}>
-              Cuida tu {cautions.map((c) => injuryLabel(c).toLowerCase()).join(' y ')}: si sientes dolor, baja la carga o
-              salta este ejercicio.
+              {t.session.caution(cautions.map((c) => injuryLabel(c).toLowerCase()).join(` ${t.session.and} `))}
             </Text>
           </View>
         )}
@@ -234,9 +235,9 @@ export default function SessionScreen() {
 
         <View style={styles.table}>
           <View style={styles.tableHeader}>
-            <Text style={[styles.columnLabel, styles.colSet]}>SERIE</Text>
-            <Text style={[styles.columnLabel, styles.colWeight]}>PESO</Text>
-            <Text style={[styles.columnLabel, styles.colReps]}>REPS</Text>
+            <Text style={[styles.columnLabel, styles.colSet]}>{t.session.set}</Text>
+            <Text style={[styles.columnLabel, styles.colWeight]}>{t.session.weight}</Text>
+            <Text style={[styles.columnLabel, styles.colReps]}>{t.session.reps}</Text>
           </View>
 
           {exercise.sets.map((set) => (
@@ -251,11 +252,11 @@ export default function SessionScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Añadir serie"
+            accessibilityLabel={t.session.addSet}
             onPress={addSet}
             style={({ pressed }) => [styles.addSet, pressed && styles.pressed]}>
             <Image source={require('@/assets/figma/icon-plus-md.svg')} style={styles.addIcon} tintColor={colors.neutral50} />
-            <Text style={styles.addText}>Añadir serie</Text>
+            <Text style={styles.addText}>{t.session.addSet}</Text>
           </Pressable>
 
           {exercise.suggestedRestSec != null && (
@@ -270,7 +271,7 @@ export default function SessionScreen() {
       <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ejercicio anterior"
+          accessibilityLabel={t.session.previousExercise}
           disabled={index === 0}
           onPress={() => setIndex((i) => Math.max(0, i - 1))}
           style={({ pressed }) => [styles.prev, index === 0 && styles.disabled, pressed && styles.pressed]}>
@@ -287,7 +288,7 @@ export default function SessionScreen() {
           ) : (
             <>
               <Text style={styles.nextText}>
-                {isLast ? (allDone ? 'Terminar entrenamiento' : 'Terminar de todos modos') : 'Siguiente ejercicio'}
+                {isLast ? (allDone ? t.session.finish : t.session.finishAnyway) : t.session.next}
               </Text>
               <Image source={require('@/assets/figma/icon-arrow-right.svg')} style={styles.nextIcon} />
             </>

@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { fontFamilies, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   value: number | null;
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function Stepper({ value, unit, step, min = 0, label, previous, disabled, onChange }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const current = value ?? 0;
@@ -28,19 +30,19 @@ export function Stepper({ value, unit, step, min = 0, label, previous, disabled,
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Bajar ${label}`}
+          accessibilityLabel={t.session.decrease(label)}
           disabled={disabled}
           onPress={() => change(-step)}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}>
           <Image source={require('@/assets/figma/icon-minus.svg')} style={styles.icon} tintColor={colors.neutral50} />
         </Pressable>
-        <View style={styles.valueBox} accessible accessibilityLabel={`${label}: ${current} ${unit}`}>
+        <View style={styles.valueBox} accessible accessibilityLabel={t.session.stepperValue(label, String(current), unit)}>
           <Text style={styles.value}>{value ?? '—'}</Text>
           <Text style={styles.unit}>{unit}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Subir ${label}`}
+          accessibilityLabel={t.session.increase(label)}
           disabled={disabled}
           onPress={() => change(step)}
           style={({ pressed }) => [styles.button, pressed && styles.pressed, disabled && styles.disabled]}>

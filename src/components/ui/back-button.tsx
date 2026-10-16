@@ -5,14 +5,16 @@ import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export function BackButton({ onPress }: { onPress?: () => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Volver"
+      accessibilityLabel={t.common.back}
       hitSlop={8}
       style={styles.circle}
       onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace('/welcome')))}>

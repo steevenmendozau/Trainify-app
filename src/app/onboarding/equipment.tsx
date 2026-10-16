@@ -3,11 +3,13 @@
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { OptionGrid } from '@/components/onboarding/option-grid';
 import { useOnboarding } from '@/providers/onboarding-provider';
-import { EQUIPMENT_OPTIONS, type EquipmentChoice } from '@/services/profile.service';
+import { equipmentOptions, type EquipmentChoice } from '@/services/profile.service';
+import { useI18n } from '@/i18n';
 
 const EXCLUSIVE: EquipmentChoice[] = ['gym', 'bodyweight'];
 
 export default function EquipmentStep() {
+  const { t } = useI18n();
   const { answers, update } = useOnboarding();
 
   const toggle = (value: EquipmentChoice) => {
@@ -20,10 +22,10 @@ export default function EquipmentStep() {
   return (
     <OnboardingStep
       step="equipment"
-      title="¿Con qué equipo cuentas?"
-      subtitle="Elige todo lo que tengas a mano para entrenar."
+      title={t.onboarding.equipmentTitle}
+      subtitle={t.onboarding.equipmentSubtitle}
       canContinue={answers.equipment.length > 0}>
-      <OptionGrid options={EQUIPMENT_OPTIONS} isSelected={(v) => answers.equipment.includes(v)} onToggle={toggle} />
+      <OptionGrid options={equipmentOptions()} isSelected={(v) => answers.equipment.includes(v)} onToggle={toggle} />
     </OnboardingStep>
   );
 }

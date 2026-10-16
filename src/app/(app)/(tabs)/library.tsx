@@ -12,38 +12,22 @@ import { LibraryRow } from '@/components/library/library-row';
 import { LibraryTabs } from '@/components/library/library-tabs';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/providers/auth-provider';
-import { LIBRARY_TABS, libraryService, type LibraryData, type LibraryTab } from '@/services/library.service';
+import { libraryService, libraryTabs, type LibraryData, type LibraryTab } from '@/services/library.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const explore = () => router.navigate('/home');
 const create = () => router.push('/playlist/edit');
 
-const EMPTY: Record<LibraryTab, { icon: number; title: string; body: string; action: string; onAction: () => void }> = {
-  saved: {
-    icon: require('@/assets/figma/icon-heart.svg'),
-    title: 'Aún no guardas rutinas',
-    body: 'Toca el corazón en cualquier rutina de la comunidad y aparecerá aquí.',
-    action: 'Explorar rutinas',
-    onAction: explore,
-  },
-  created: {
-    icon: require('@/assets/figma/tab-plus.svg'),
-    title: 'Aún no creas rutinas',
-    body: 'Arma tu propia playlist de ejercicios con bloques, series y descansos.',
-    action: 'Crear rutina',
-    onAction: create,
-  },
-  recent: {
-    icon: require('@/assets/figma/icon-clock.svg'),
-    title: 'Aún no entrenas',
-    body: 'Las rutinas que entrenes se irán guardando aquí para repetirlas rápido.',
-    action: 'Explorar rutinas',
-    onAction: explore,
-  },
+const EMPTY: Record<LibraryTab, { icon: number; action: 'explore' | 'create'; onAction: () => void }> = {
+  saved: { icon: require('@/assets/figma/icon-heart.svg'), action: 'explore', onAction: explore },
+  created: { icon: require('@/assets/figma/tab-plus.svg'), action: 'create', onAction: create },
+  recent: { icon: require('@/assets/figma/icon-clock.svg'), action: 'explore', onAction: explore },
 };
 
 export default function LibraryScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -59,7 +43,7 @@ export default function LibraryScreen() {
       setError(null);
       setData(await libraryService.load(profile.user_id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar tu biblioteca.');
+      setError(err instanceof Error ? err.message : strings().library.loadError);
     }
   }, [profile]);
 
@@ -95,24 +79,30 @@ export default function LibraryScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.neutral400} />}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
-            Tu Biblioteca
+            {t.library.title}
           </Text>
-          <Text style={styles.subtitle}>Tus rutinas guardadas, creadas y las últimas que entrenaste.</Text>
+          <Text style={styles.subtitle}>{t.library.subtitle}</Text>
         </View>
 
-        <LibraryTabs tabs={LIBRARY_TABS} active={tab} counts={counts ?? undefined} onChange={setTab} />
+        <LibraryTabs tabs={libraryTabs()} active={tab} counts={counts ?? undefined} onChange={setTab} />
 
         {!data && !error && <ActivityIndicator color={colors.primary500} style={styles.loader} />}
         {error && (
           <View style={styles.error}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" variant="ghost" onPress={load} />
+            <Button title={t.common.retry} variant="ghost" onPress={load} />
           </View>
         )}
 
         {data &&
           (items.length === 0 ? (
-            <LibraryEmpty {...EMPTY[tab]} />
+            <LibraryEmpty
+                icon={EMPTY[tab].icon}
+                title={t.library.empty[tab][0]}
+                body={t.library.empty[tab][1]}
+                action={t.library[EMPTY[tab].action]}
+                onAction={EMPTY[tab].onAction}
+              />
           ) : (
             <View style={styles.list}>
               {items.map((item) => (

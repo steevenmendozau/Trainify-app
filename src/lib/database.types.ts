@@ -30,6 +30,7 @@ export type Database = {
           media_urls: string[]
           muscle_group: string
           name: string
+          name_es: string | null
           owner_id: string | null
           secondary_muscles: string[]
           source: string
@@ -47,6 +48,7 @@ export type Database = {
           media_urls?: string[]
           muscle_group: string
           name: string
+          name_es?: string | null
           owner_id?: string | null
           secondary_muscles?: string[]
           source: string
@@ -64,6 +66,7 @@ export type Database = {
           media_urls?: string[]
           muscle_group?: string
           name?: string
+          name_es?: string | null
           owner_id?: string | null
           secondary_muscles?: string[]
           source?: string
@@ -664,6 +667,7 @@ export type Database = {
           p_muscle?: string
           p_offset?: number
           p_only_custom?: boolean
+          p_lang?: string
           p_query?: string
         }
         Returns: {
@@ -678,6 +682,7 @@ export type Database = {
           media_urls: string[]
           muscle_group: string
           name: string
+          name_es: string | null
           owner_id: string | null
           secondary_muscles: string[]
           source: string
@@ -706,6 +711,7 @@ export type Database = {
           last_reps: number
           last_weight_kg: number
           reason: string
+          reason_code: string
           sessions_considered: number
           suggested_reps: number
           suggested_weight_kg: number

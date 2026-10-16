@@ -2,25 +2,19 @@
 // Las fechas viajan como texto YYYY-MM-DD en la hora local del dispositivo: así un entrenamiento
 // de las 11 de la noche no se corre al día siguiente al pasar a UTC.
 import { calendarRepository, type CalendarRow } from '@/repositories/calendar.repository';
+import { unwrap } from '@/lib/unwrap';
+import { currentLocale, strings } from '@/i18n';
 
 /** Días de la semana ISO (1 = lunes … 7 = domingo), como los guarda recurrence_weekdays. */
-export const WEEKDAYS = [
-  { value: 1, short: 'L', label: 'Lunes' },
-  { value: 2, short: 'M', label: 'Martes' },
-  { value: 3, short: 'X', label: 'Miércoles' },
-  { value: 4, short: 'J', label: 'Jueves' },
-  { value: 5, short: 'V', label: 'Viernes' },
-  { value: 6, short: 'S', label: 'Sábado' },
-  { value: 7, short: 'D', label: 'Domingo' },
-] as const;
+export const weekdays = () =>
+  strings().agenda.weekdays.map(([short, label], i) => ({ value: i + 1, short, label }));
 
 /** Hasta cuándo se repite una asignación. null = sin fin. */
-export const UNTIL_OPTIONS = [
-  { weeks: 4, label: '4 semanas' },
-  { weeks: 8, label: '8 semanas' },
-  { weeks: 12, label: '12 semanas' },
-  { weeks: null, label: 'Sin fin' },
-] as const;
+export const untilOptions = () =>
+  ([4, 8, 12, null] as const).map((weeks) => ({
+    weeks,
+    label: weeks === null ? strings().agenda.forever : strings().agenda.weeks(weeks),
+  }));
 
 export type CalendarEntry = {
   kind: 'SCHEDULED' | 'UNSCHEDULED';
@@ -79,30 +73,27 @@ export function monthWeeks(year: number, month: number): Date[][] {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** "Octubre 2026" */
-export const monthTitle = (d: Date) => cap(new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(d)).replace(' de ', ' ');
+export const monthTitle = (d: Date) =>
+  cap(new Intl.DateTimeFormat(currentLocale(), { month: 'long', year: 'numeric' }).format(d)).replace(' de ', ' ');
 
 /** "Jueves 8 de octubre" */
-export const longDay = (d: Date) => cap(new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(d));
+export const longDay = (d: Date) =>
+  cap(new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(d));
 
 /** "12 – 18 oct" o "28 sept – 4 oct" */
 export function weekTitle(monday: Date) {
   const sunday = addDays(monday, 6);
-  const fmt = (d: Date) => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(d).replace('.', '');
+  const fmt = (d: Date) => new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'short' }).format(d).replace('.', '');
   return monday.getMonth() === sunday.getMonth() ? `${monday.getDate()} – ${fmt(sunday)}` : `${fmt(monday)} – ${fmt(sunday)}`;
 }
 
-/** "Lun, Mié y Vie" */
+/** "Lun, Mié y Vie" / "Mon, Wed and Fri" */
 export function weekdayList(days: number[]) {
-  const names = [...days].sort().map((v) => WEEKDAYS.find((w) => w.value === v)!.label.slice(0, 3));
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names.at(-1)}` : (names[0] ?? '');
+  const names = [...days].sort().map((v) => strings().agenda.weekdays[v - 1]![1].slice(0, 3));
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${strings().agenda.and} ${names.at(-1)}` : (names[0] ?? '');
 }
 
 // ---------- Servicio ----------
-
-const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
-  if (error) throw new Error(`No se pudo ${what}.`);
-  return data as T;
-};
 
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -115,8 +106,8 @@ export type AssignInput = {
 };
 
 export function validateAssign(input: AssignInput) {
-  if (input.playlistIds.length === 0) return 'Elige al menos una rutina.';
-  if (input.weekdays && input.weekdays.length === 0) return 'Elige en qué días se repite.';
+  if (input.playlistIds.length === 0) return strings().agenda.errors.pickRoutine;
+  if (input.weekdays && input.weekdays.length === 0) return strings().agenda.errors.pickDays;
   return null;
 }
 
@@ -126,8 +117,8 @@ export const calendarService = {
     const [rows, scheduled] = await Promise.all([
       calendarRepository
         .getCalendar(toISODate(from), toISODate(to), deviceTimeZone())
-        .then((r) => unwrap<CalendarRow[]>(r, 'cargar tu agenda') ?? []),
-      calendarRepository.scheduled().then((r) => unwrap(r, 'cargar tus asignaciones') ?? []),
+        .then((r) => unwrap<CalendarRow[]>(r, 'agenda') ?? []),
+      calendarRepository.scheduled().then((r) => unwrap(r, 'assignments') ?? []),
     ]);
     const repeats = new Map(scheduled.map((s) => [s.id, s.recurrence_weekdays?.length ? s.recurrence_weekdays : null]));
 
@@ -147,11 +138,11 @@ export const calendarService = {
 
   /** Rutinas propias y guardadas para el selector de "Asignar rutina". */
   async routineOptions(userId: string): Promise<RoutineOption[]> {
-    const saved = unwrap(await calendarRepository.savedIds(), 'cargar tus guardadas') ?? [];
-    const rows = unwrap(await calendarRepository.routineOptions(userId, saved.map((s) => s.playlist_id)), 'cargar tus rutinas') ?? [];
+    const saved = unwrap(await calendarRepository.savedIds(), 'saved') ?? [];
+    const rows = unwrap(await calendarRepository.routineOptions(userId, saved.map((s) => s.playlist_id)), 'routines') ?? [];
     return rows.map((r) => ({
       id: r.id!,
-      name: r.name ?? 'Rutina',
+      name: r.name ?? strings().common.playlist,
       coverUrl: r.cover_thumb_url ?? r.cover_url,
       estMinutes: r.est_minutes ?? 0,
       exerciseCount: r.exercise_count ?? 0,
@@ -174,12 +165,12 @@ export const calendarService = {
         until_date: until,
       })),
     );
-    if (error) throw new Error('No se pudo asignar la rutina.');
+    if (error) throw new Error(strings().agenda.errors.assign);
   },
 
   /** Quita la asignación completa (si se repite, se quitan todas sus repeticiones). */
   async unassign(scheduledWorkoutId: string) {
     const { error } = await calendarRepository.unschedule(scheduledWorkoutId);
-    if (error) throw new Error('No se pudo quitar la rutina de tu agenda.');
+    if (error) throw new Error(strings().agenda.errors.unassign);
   },
 };

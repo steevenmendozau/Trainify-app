@@ -14,12 +14,14 @@ import { notify } from '@/lib/notify';
 import { AuthError, authService } from '@/services/auth.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 type FieldErrors = Partial<Record<'password' | 'confirm', string>>;
 
 const toLogin = () => router.replace('/login');
 
 export default function ResetPasswordScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const url = Linking.useURL();
@@ -38,7 +40,7 @@ export default function ResetPasswordScreen() {
       .startPasswordRecovery(url)
       .then(() => setStatus('ready'))
       .catch((err) => {
-        setLinkError(err instanceof Error ? err.message : 'El enlace no es válido.');
+        setLinkError(err instanceof Error ? err.message : strings().auth.resetInvalidFallback);
         setStatus('invalid');
       });
   }, [url]);
@@ -49,12 +51,12 @@ export default function ResetPasswordScreen() {
     setSaving(true);
     try {
       await authService.updatePassword(password, confirm);
-      notify('Contraseña actualizada', 'Ya puedes iniciar sesión con tu nueva contraseña.', toLogin);
+      notify(t.auth.resetDoneTitle, t.auth.resetDoneBody, toLogin);
     } catch (err) {
       if (err instanceof AuthError && (err.field === 'password' || err.field === 'confirm')) {
         setErrors({ [err.field]: err.message });
       } else {
-        setFormError(err instanceof Error ? err.message : 'Ocurrió un error.');
+        setFormError(err instanceof Error ? err.message : t.common.genericError);
       }
       setSaving(false);
     }
@@ -72,8 +74,8 @@ export default function ResetPasswordScreen() {
     return (
       <AuthScreen onBack={toLogin}>
         <View style={styles.form}>
-          <ScreenTitle title="Enlace no válido" subtitle={linkError ?? undefined} />
-          <Button title="Volver a iniciar sesión" onPress={toLogin} />
+          <ScreenTitle title={t.auth.resetInvalidTitle} subtitle={linkError ?? undefined} />
+          <Button title={t.auth.backToLogin} onPress={toLogin} />
         </View>
       </AuthScreen>
     );
@@ -82,12 +84,12 @@ export default function ResetPasswordScreen() {
   return (
     <AuthScreen onBack={toLogin}>
       <View style={styles.form}>
-        <ScreenTitle title="Crea una contraseña nueva" subtitle="Usa al menos 8 caracteres. La vas a usar para iniciar sesión." />
+        <ScreenTitle title={t.auth.resetTitle} subtitle={t.auth.resetSubtitle} />
 
         <View style={styles.fields}>
           <TextField
             icon={require('@/assets/figma/icon-lock.svg')}
-            placeholder="Contraseña nueva"
+            placeholder={t.auth.resetNew}
             value={password}
             onChangeText={setPassword}
             secure
@@ -98,7 +100,7 @@ export default function ResetPasswordScreen() {
           />
           <TextField
             icon={require('@/assets/figma/icon-lock.svg')}
-            placeholder="Confirma la contraseña"
+            placeholder={t.auth.resetConfirm}
             value={confirm}
             onChangeText={setConfirm}
             secure
@@ -111,7 +113,7 @@ export default function ResetPasswordScreen() {
         </View>
 
         {!!formError && <Text style={styles.formError}>{formError}</Text>}
-        <Button title="Guardar contraseña" onPress={onSubmit} loading={saving} />
+        <Button title={t.auth.resetSave} onPress={onSubmit} loading={saving} />
       </View>
     </AuthScreen>
   );

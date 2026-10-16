@@ -2,19 +2,21 @@
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { OptionGrid } from '@/components/onboarding/option-grid';
 import { useOnboarding } from '@/providers/onboarding-provider';
-import { LEVEL_OPTIONS } from '@/services/profile.service';
+import { levelOptions } from '@/services/profile.service';
+import { useI18n } from '@/i18n';
 
 export default function LevelStep() {
+  const { t } = useI18n();
   const { answers, update } = useOnboarding();
 
   return (
     <OnboardingStep
       step="level"
-      title="¿Cuánta experiencia tienes?"
-      subtitle="Ajustamos la dificultad de los ejercicios a tu nivel."
+      title={t.onboarding.levelTitle}
+      subtitle={t.onboarding.levelSubtitle}
       canContinue={answers.level !== null}>
       <OptionGrid
-        options={LEVEL_OPTIONS}
+        options={levelOptions()}
         columns={1}
         multiple={false}
         isSelected={(v) => answers.level === v}

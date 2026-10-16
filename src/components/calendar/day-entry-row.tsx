@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { weekdayList, type CalendarEntry } from '@/services/calendar.service';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 type Props = {
   entry: CalendarEntry;
@@ -16,19 +17,21 @@ type Props = {
 };
 
 function subtitle(entry: CalendarEntry) {
-  if (entry.kind === 'UNSCHEDULED') return 'Entrenamiento sin agendar';
-  const repeat = entry.repeatsOn ? `Se repite ${weekdayList(entry.repeatsOn)}` : 'Una sola vez';
-  return entry.completed ? `Completada · ${repeat}` : repeat;
+  const t = strings().agenda;
+  if (entry.kind === 'UNSCHEDULED') return t.unscheduled;
+  const repeat = entry.repeatsOn ? t.repeats(weekdayList(entry.repeatsOn)) : t.once;
+  return entry.completed ? t.completed(repeat) : repeat;
 }
 
 export function DayEntryRow({ entry, onOpen, onStart, onRemove, removing }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Abrir ${entry.playlistName}`}
+        accessibilityLabel={t.agenda.open(entry.playlistName)}
         onPress={onOpen}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
         <View style={[styles.status, entry.completed && styles.statusDone]}>
@@ -50,7 +53,7 @@ export function DayEntryRow({ entry, onOpen, onStart, onRemove, removing }: Prop
       {onStart && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Entrenar ${entry.playlistName}`}
+          accessibilityLabel={t.agenda.start(entry.playlistName)}
           onPress={onStart}
           hitSlop={6}
           style={({ pressed }) => [styles.play, pressed && styles.pressed]}>
@@ -60,7 +63,7 @@ export function DayEntryRow({ entry, onOpen, onStart, onRemove, removing }: Prop
       {onRemove && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Quitar ${entry.playlistName} de la agenda`}
+          accessibilityLabel={t.agenda.removeLabel(entry.playlistName)}
           onPress={onRemove}
           disabled={removing}
           hitSlop={6}

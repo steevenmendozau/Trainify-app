@@ -11,6 +11,7 @@ import { ONBOARDING_STEPS, type OnboardingStep as Step } from '@/providers/onboa
 import { authService } from '@/services/auth.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   step: Step;
@@ -34,11 +35,12 @@ export function OnboardingStep({
   children,
   canContinue,
   onContinue,
-  continueLabel = 'Continuar',
+  continueLabel,
   loading,
   error,
   onSkip,
 }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const index = ONBOARDING_STEPS.indexOf(step);
   const next = ONBOARDING_STEPS[index + 1];
@@ -53,14 +55,14 @@ export function OnboardingStep({
         <View style={styles.footer}>
           {!!error && <Text style={styles.error}>{error}</Text>}
           <Button
-            title={continueLabel}
+            title={continueLabel ?? t.common.continue}
             disabled={!canContinue}
             loading={loading}
             onPress={onContinue ?? (() => next && router.push(`/onboarding/${next}`))}
           />
           {onSkip && (
             <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={8}>
-              <Text style={styles.skip}>Omitir por ahora</Text>
+              <Text style={styles.skip}>{t.common.skip}</Text>
             </Pressable>
           )}
         </View>

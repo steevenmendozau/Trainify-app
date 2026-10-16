@@ -12,10 +12,12 @@ import { notify } from '@/lib/notify';
 import { AuthError, authService } from '@/services/auth.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
 export default function LoginScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +29,7 @@ export default function LoginScreen() {
     if (err instanceof AuthError && (err.field === 'email' || err.field === 'password')) {
       setErrors({ [err.field]: err.message });
     } else {
-      setFormError(err instanceof Error ? err.message : 'Ocurrió un error.');
+      setFormError(err instanceof Error ? err.message : t.common.genericError);
     }
   };
 
@@ -51,8 +53,8 @@ export default function LoginScreen() {
     try {
       await authService.requestPasswordReset(email);
       notify(
-        'Revisa tu correo',
-        'Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.',
+        t.auth.checkEmailTitle,
+        t.auth.checkEmailBody,
       );
     } catch (err) {
       handleError(err);
@@ -64,16 +66,16 @@ export default function LoginScreen() {
       footer={
         <>
           <SocialButtons />
-          <AuthSwitchLink question="¿No tienes cuenta?" action="Crear cuenta" href="/register" />
+          <AuthSwitchLink question={t.auth.noAccount} action={t.auth.createAccount} href="/register" />
         </>
       }>
       <View style={styles.form}>
-        <ScreenTitle title="Bienvenido de nuevo" subtitle="Inicia sesión para seguir con tu racha." />
+        <ScreenTitle title={t.auth.loginTitle} subtitle={t.auth.loginSubtitle} />
 
         <View style={styles.fields}>
           <TextField
             icon={require('@/assets/figma/icon-mail.svg')}
-            placeholder="Correo electrónico"
+            placeholder={t.auth.email}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
@@ -85,7 +87,7 @@ export default function LoginScreen() {
           />
           <TextField
             icon={require('@/assets/figma/icon-lock.svg')}
-            placeholder="Contraseña"
+            placeholder={t.auth.password}
             value={password}
             onChangeText={setPassword}
             secure
@@ -96,12 +98,12 @@ export default function LoginScreen() {
             error={errors.password}
           />
           <Pressable accessibilityRole="button" onPress={onForgotPassword} style={styles.forgot} hitSlop={8}>
-            <Text style={styles.forgotText}>¿Olvidaste tu contraseña?</Text>
+            <Text style={styles.forgotText}>{t.auth.forgotPassword}</Text>
           </Pressable>
         </View>
 
         {!!formError && <Text style={styles.formError}>{formError}</Text>}
-        <Button title="Iniciar sesión" onPress={onSubmit} loading={loading} />
+        <Button title={t.auth.signIn} onPress={onSubmit} loading={loading} />
       </View>
     </AuthScreen>
   );

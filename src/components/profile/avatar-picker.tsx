@@ -4,15 +4,17 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/components/home/avatar';
 import { typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = { name: string; photoUrl: string | null; loading?: boolean; error?: string; onPick: () => void };
 
 export function AvatarPicker({ name, photoUrl, loading, error, onPick }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
     <View style={styles.wrap}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Cambiar foto de perfil" onPress={onPick} disabled={loading}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.profile.changePhotoLabel} onPress={onPick} disabled={loading}>
         <Avatar name={name} photoUrl={photoUrl} size={96} />
         {loading && (
           <View style={styles.overlay}>
@@ -21,7 +23,7 @@ export function AvatarPicker({ name, photoUrl, loading, error, onPick }: Props) 
         )}
       </Pressable>
       <Pressable accessibilityRole="button" onPress={onPick} disabled={loading} hitSlop={8}>
-        <Text style={styles.link}>{photoUrl ? 'Cambiar foto' : 'Agregar foto'}</Text>
+        <Text style={styles.link}>{photoUrl ? t.profile.changePhoto : t.profile.addPhoto}</Text>
       </Pressable>
       {!!error && <Text style={styles.error}>{error}</Text>}
     </View>

@@ -8,17 +8,19 @@ import { muscleList } from '@/lib/labels';
 import type { LibraryItem } from '@/services/library.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export function LibraryRow({ item, onPress }: { item: LibraryItem; onPress: () => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const muscles = muscleList(item.muscleGroups);
-  const inProgress = item.note?.startsWith('En curso');
+  const inProgress = item.inProgress;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Abrir ${item.name}`}
+      accessibilityLabel={t.library.open(item.name)}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.thumb}>

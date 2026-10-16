@@ -13,10 +13,12 @@ import { sessionService } from '@/services/session.service';
 import { playlistRepository } from '@/repositories/playlist.repository';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
-type Record = { exercise: string; weight_kg: number; previous_kg: number | null; delta_kg: number };
+type Record = { exercise: string; exercise_es?: string | null; weight_kg: number; previous_kg: number | null; delta_kg: number };
 
 export default function SessionSummaryScreen() {
+  const { t, lang } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
@@ -45,7 +47,7 @@ export default function SessionSummaryScreen() {
         records: (summary.records as Record[]) ?? [],
         streak,
       });
-    })().catch(() => notify('Ups', 'No se pudo cargar el resumen.'));
+    })().catch(() => notify(strings().common.oops, strings().loadErrors.summary));
   }, [sessionId]);
 
   if (!data) {
@@ -57,15 +59,16 @@ export default function SessionSummaryScreen() {
   }
 
   const record = data.records[0];
+  const recordName = record ? (lang === 'es' ? (record.exercise_es ?? record.exercise) : record.exercise) : '';
   const minutes = Math.max(1, Math.round(data.duration / 60));
   // Volumen total: en toneladas cuando pasa de 1000 kg, como en el diseño ("7.6t")
   const volume = data.volume >= 1000 ? `${(data.volume / 1000).toFixed(1)}t` : `${Math.round(data.volume)}kg`;
 
   const onShare = () => {
     const lines = [
-      `¡Terminé ${data.session?.playlist_name ?? 'mi entrenamiento'} en Trainify!`,
-      `${minutes} min · ${data.sets} series · ${volume} de volumen`,
-      record ? `Nuevo récord: ${record.exercise} · ${record.weight_kg} kg` : '',
+      t.session.summary.shareFinished(data.session?.playlist_name ?? t.session.summary.myWorkout),
+      t.session.summary.shareStats(minutes, data.sets, volume),
+      record ? t.session.summary.shareRecord(recordName, record.weight_kg) : '',
     ].filter(Boolean);
     Share.share({ message: lines.join('\n') }).catch(() => {});
   };
@@ -83,36 +86,36 @@ export default function SessionSummaryScreen() {
           <View style={styles.checkCircle}>
             <Image source={require('@/assets/figma/icon-check.svg')} style={styles.checkIcon} />
           </View>
-          <Text style={styles.overline}>SESIÓN COMPLETADA</Text>
+          <Text style={styles.overline}>{t.session.summary.completed}</Text>
           <Text style={styles.title} accessibilityRole="header">
-            {data.session?.playlist_name ?? 'Entrenamiento'}
+            {data.session?.playlist_name ?? t.session.workout}
           </Text>
           <Text style={styles.subtitle}>
-            {data.streak > 0 ? `¡A por la racha ${data.streak}!` : '¡Buen trabajo! Mañana seguimos.'}
+            {data.streak > 0 ? t.session.summary.streak(data.streak) : t.session.summary.goodJob}
           </Text>
         </View>
 
         <View style={styles.stats}>
-          <StatCard value={`${minutes} min`} label="duración" />
-          <StatCard value={String(data.sets)} label="series" />
-          <StatCard value={volume} label="volumen" />
+          <StatCard value={`${minutes} min`} label={t.session.summary.duration} />
+          <StatCard value={String(data.sets)} label={t.session.summary.sets} />
+          <StatCard value={volume} label={t.session.summary.volume} />
         </View>
 
         {record && (
           <LinearGradient colors={['#FF144E', '#7A0A25']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.record}>
-            <Text style={styles.recordOverline}>NUEVO RÉCORD</Text>
+            <Text style={styles.recordOverline}>{t.session.summary.newRecord}</Text>
             <Text style={styles.recordTitle}>
-              {record.exercise} · {record.weight_kg} kg
+              {recordName} · {record.weight_kg} kg
             </Text>
             <Text style={styles.recordDelta}>
-              +{Number(record.delta_kg)} kg respecto a tu marca
+              {t.session.summary.recordDelta(Number(record.delta_kg))}
             </Text>
           </LinearGradient>
         )}
 
         <View style={styles.actions}>
-          <Button title="Compartir logro" onPress={onShare} />
-          <Button title="Hecho" variant="ghost" onPress={() => router.replace('/home')} />
+          <Button title={t.session.summary.share} onPress={onShare} />
+          <Button title={t.session.summary.done} variant="ghost" onPress={() => router.replace('/home')} />
         </View>
       </View>
     </View>
@@ -120,9 +123,10 @@ export default function SessionSummaryScreen() {
 }
 
 function StatCard({ value, label }: { value: string; label: string }) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
-    <View style={styles.statCard} accessible accessibilityLabel={`${value} de ${label}`}>
+    <View style={styles.statCard} accessible accessibilityLabel={t.session.summary.stat(value, label)}>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>

@@ -17,11 +17,11 @@ import { useAuth } from '@/providers/auth-provider';
 import {
   BIO_MAX,
   DAYS_OPTIONS,
-  DURATION_OPTIONS,
-  CONDITION_OPTIONS,
-  GOAL_OPTIONS,
-  INJURY_OPTIONS,
-  LEVEL_OPTIONS,
+  conditionOptions,
+  durationOptions,
+  goalOptions,
+  injuryOptions,
+  levelOptions,
   profileService,
   toEditInput,
   validateProfileEdit,
@@ -29,10 +29,12 @@ import {
 } from '@/services/profile.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
 
 export default function EditProfileScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { profile, refreshProfile } = useAuth();
@@ -64,7 +66,7 @@ export default function EditProfileScreen() {
       const picked = await pickImage();
       if (picked) setPhoto(picked);
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'No se pudo abrir la galería.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.profile.galleryError);
     } finally {
       setPicking(false);
     }
@@ -79,7 +81,7 @@ export default function EditProfileScreen() {
       await refreshProfile();
       goBack();
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'No se pudieron guardar los cambios.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.profileErrors.saveChanges);
       setSaving(false);
     }
   };
@@ -90,7 +92,7 @@ export default function EditProfileScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120 }]}>
         <BackButton onPress={goBack} />
-        <ScreenTitle title="Editar perfil" subtitle={`@${profile.username}`} />
+        <ScreenTitle title={t.profile.editProfile} subtitle={`@${profile.username}`} />
 
         <AvatarPicker
           name={form.displayName || profile.username}
@@ -100,33 +102,33 @@ export default function EditProfileScreen() {
           onPick={onPickPhoto}
         />
 
-        <Section title="NOMBRE">
+        <Section title={t.profile.name}>
           <TextField
             value={form.displayName}
             onChangeText={(v) => update('displayName', v)}
-            placeholder="Cómo quieres que te vean"
+            placeholder={t.profile.namePlaceholder}
             autoCapitalize="words"
             error={show('displayName')}
           />
         </Section>
 
-        <Section title="BIO" hint={`${form.bio.trim().length}/${BIO_MAX}`} hintError={form.bio.trim().length > BIO_MAX}>
+        <Section title={t.profile.bio} hint={`${form.bio.trim().length}/${BIO_MAX}`} hintError={form.bio.trim().length > BIO_MAX}>
           <TextField
             value={form.bio}
             onChangeText={(v) => update('bio', v)}
-            placeholder="Cuéntale a la comunidad cómo entrenas"
+            placeholder={t.profile.bioPlaceholder}
             multiline
             error={show('bio')}
           />
         </Section>
 
-        <Section title="DATOS FÍSICOS">
+        <Section title={t.profile.body}>
           <View style={styles.row}>
             <View style={styles.half}>
               <TextField
                 value={form.weightKg}
                 onChangeText={(v) => update('weightKg', v)}
-                placeholder="Peso"
+                placeholder={t.profile.weight}
                 keyboardType="decimal-pad"
                 suffix="kg"
                 error={show('weightKg')}
@@ -136,7 +138,7 @@ export default function EditProfileScreen() {
               <TextField
                 value={form.heightCm}
                 onChangeText={(v) => update('heightCm', v)}
-                placeholder="Altura"
+                placeholder={t.profile.height}
                 keyboardType="number-pad"
                 suffix="cm"
                 error={show('heightCm')}
@@ -145,23 +147,23 @@ export default function EditProfileScreen() {
           </View>
         </Section>
 
-        <Section title="OBJETIVOS" error={show('goals')}>
+        <Section title={t.profile.goals} error={show('goals')}>
           <View style={styles.chips}>
-            {GOAL_OPTIONS.map((g) => (
+            {goalOptions().map((g) => (
               <Chip key={g.value} label={g.label} active={form.goals.includes(g.value)} onPress={() => toggleGoal(g.value)} />
             ))}
           </View>
         </Section>
 
-        <Section title="NIVEL">
+        <Section title={t.profile.level_}>
           <View style={styles.chips}>
-            {LEVEL_OPTIONS.map((l) => (
+            {levelOptions().map((l) => (
               <Chip key={l.value} label={l.label} active={form.level === l.value} onPress={() => update('level', l.value)} />
             ))}
           </View>
         </Section>
 
-        <Section title="DÍAS POR SEMANA">
+        <Section title={t.profile.daysPerWeek_}>
           <View style={styles.days}>
             {DAYS_OPTIONS.map((d) => (
               <Chip key={d} label={String(d)} active={form.daysPerWeek === d} onPress={() => update('daysPerWeek', d)} />
@@ -169,9 +171,9 @@ export default function EditProfileScreen() {
           </View>
         </Section>
 
-        <Section title="MINUTOS POR SESIÓN">
+        <Section title={t.profile.minutesPerSession}>
           <View style={styles.chips}>
-            {DURATION_OPTIONS.map((o) => (
+            {durationOptions().map((o) => (
               <Chip
                 key={o.value}
                 label={o.label}
@@ -183,9 +185,9 @@ export default function EditProfileScreen() {
         </Section>
 
         {/* Datos de salud: solo los ve el usuario; ajustan las recomendaciones */}
-        <Section title="LESIONES O MOLESTIAS">
+        <Section title={t.profile.injuries}>
           <View style={styles.chips}>
-            {INJURY_OPTIONS.map((o) => (
+            {injuryOptions().map((o) => (
               <Chip
                 key={o.value}
                 label={o.label}
@@ -201,9 +203,9 @@ export default function EditProfileScreen() {
           </View>
         </Section>
 
-        <Section title="CONDICIONES DE SALUD">
+        <Section title={t.profile.conditions}>
           <View style={styles.chips}>
-            {CONDITION_OPTIONS.map((o) => (
+            {conditionOptions().map((o) => (
               <Chip
                 key={o.value}
                 label={o.label}
@@ -223,7 +225,7 @@ export default function EditProfileScreen() {
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Button title="Guardar cambios" onPress={onSave} loading={saving} />
+        <Button title={t.profile.saveChanges} onPress={onSave} loading={saving} />
       </View>
     </KeyboardAvoidingView>
   );

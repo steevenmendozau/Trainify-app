@@ -9,6 +9,7 @@ import { TextField } from '@/components/ui/text-field';
 import { RPE_NOTE_MAX, rpeLabel } from '@/services/session.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   visible: boolean;
@@ -22,6 +23,7 @@ type Props = {
 const SCALE = Array.from({ length: 10 }, (_, i) => i + 1);
 
 export function RpeSheet({ visible, saving, error, onSave, onSkip, onClose }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -32,17 +34,17 @@ export function RpeSheet({ visible, saving, error, onSave, onSkip, onClose }: Pr
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* Tocar fuera cierra y vuelve al entrenamiento */}
-        <Pressable style={styles.dismiss} onPress={saving ? undefined : onClose} accessibilityLabel="Volver al entrenamiento" />
+        <Pressable style={styles.dismiss} onPress={saving ? undefined : onClose} accessibilityLabel={t.session.backToWorkout} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]}>
           <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={styles.title} accessibilityRole="header">
-              ¿Cómo te sentiste?
+              {t.session.rpeTitle}
             </Text>
-            <Text style={styles.subtitle}>Del 1 (muy fácil) al 10 (no podía más). Te ayuda a ver tu progreso.</Text>
+            <Text style={styles.subtitle}>{t.session.rpeSubtitle}</Text>
           </View>
 
-          <View style={styles.scale} accessibilityRole="radiogroup" accessibilityLabel="Esfuerzo percibido">
+          <View style={styles.scale} accessibilityRole="radiogroup" accessibilityLabel={t.session.rpeScale}>
             {SCALE.map((n) => {
               const active = rpe === n;
               return (
@@ -50,7 +52,7 @@ export function RpeSheet({ visible, saving, error, onSave, onSkip, onClose }: Pr
                   key={n}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${n}, ${rpeLabel(n)}`}
+                  accessibilityLabel={t.session.rpeOption(n, rpeLabel(n))}
                   onPress={() => setRpe(n)}
                   style={({ pressed }) => [styles.step, active && styles.stepActive, pressed && styles.pressed]}>
                   <Text style={[styles.stepText, active && styles.stepTextActive]}>{n}</Text>
@@ -58,13 +60,13 @@ export function RpeSheet({ visible, saving, error, onSave, onSkip, onClose }: Pr
               );
             })}
           </View>
-          <Text style={[styles.level, rpe != null && styles.levelActive]}>{rpe != null ? rpeLabel(rpe) : 'Elige un número'}</Text>
+          <Text style={[styles.level, rpe != null && styles.levelActive]}>{rpe != null ? rpeLabel(rpe) : t.session.rpePick}</Text>
 
           <View style={styles.noteBlock}>
             <TextField
               value={note}
               onChangeText={setNote}
-              placeholder="Nota opcional: cómo dormiste, molestias, energía…"
+              placeholder={t.session.rpeNote}
               multiline
               maxLength={RPE_NOTE_MAX}
             />
@@ -75,12 +77,12 @@ export function RpeSheet({ visible, saving, error, onSave, onSkip, onClose }: Pr
 
           {!!error && <Text style={styles.error}>{error}</Text>}
 
-          <Button title="Guardar y ver resumen" onPress={() => rpe != null && onSave(rpe, note)} disabled={rpe == null} loading={saving} />
+          <Button title={t.session.rpeSave} onPress={() => rpe != null && onSave(rpe, note)} disabled={rpe == null} loading={saving} />
           <Pressable accessibilityRole="button" onPress={onSkip} disabled={saving} hitSlop={8} style={styles.skip}>
             {saving ? (
               <ActivityIndicator size="small" color={colors.neutral400} style={styles.hidden} />
             ) : (
-              <Text style={styles.skipText}>Omitir</Text>
+              <Text style={styles.skipText}>{t.session.rpeSkip}</Text>
             )}
           </Pressable>
         </View>

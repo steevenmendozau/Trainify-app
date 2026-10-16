@@ -11,6 +11,7 @@ import { Avatar } from '@/components/home/avatar';
 import { TAB_BAR_HEIGHT } from '@/components/home/tab-bar';
 import { MetricTile } from '@/components/profile/metric-tile';
 import { Button } from '@/components/ui/button';
+import { LanguageSelector } from '@/components/ui/language-selector';
 import { ThemeSelector } from '@/components/ui/theme-selector';
 import { confirm, notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
@@ -18,10 +19,12 @@ import { authService } from '@/services/auth.service';
 import { conditionLabel, goalLabel, injuryLabel, levelLabel, profileService } from '@/services/profile.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const num = (n: number | null | undefined) => (n == null ? '—' : String(Number(n)));
 
 export default function ProfileScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -32,7 +35,7 @@ export default function ProfileScreen() {
   const name = profile.display_name || profile.username;
 
   const onSignOut = async () => {
-    if (await confirm('Cerrar sesión', '¿Quieres salir de tu cuenta en este dispositivo?', { confirmText: 'Cerrar sesión' })) {
+    if (await confirm(t.profile.signOut, t.profile.signOutConfirm, { confirmText: t.profile.signOut })) {
       await authService.signOut();
     }
   };
@@ -40,13 +43,13 @@ export default function ProfileScreen() {
   // RNF-06: dos confirmaciones porque no se puede deshacer
   const onDelete = async () => {
     const first = await confirm(
-      'Eliminar cuenta',
-      'Se borrarán tu perfil, tus rutinas, tu historial de entrenamientos y tus fotos. Esto no se puede deshacer.',
-      { confirmText: 'Continuar', destructive: true },
+      t.profile.deleteAccount,
+      t.profile.deleteWarning,
+      { confirmText: t.common.continue, destructive: true },
     );
     if (!first) return;
-    const second = await confirm('¿Seguro?', `Vas a eliminar @${profile.username} para siempre.`, {
-      confirmText: 'Eliminar mi cuenta',
+    const second = await confirm(t.profile.sure, t.profile.deleteForever(profile.username), {
+      confirmText: t.profile.deleteMine,
       destructive: true,
     });
     if (!second) return;
@@ -55,7 +58,7 @@ export default function ProfileScreen() {
       await profileService.deleteAccount();
       // Al cerrar la sesión el ruteo lleva solo a la bienvenida
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
       setDeleting(false);
     }
   };
@@ -77,16 +80,16 @@ export default function ProfileScreen() {
         ]}>
         <View style={styles.topBar}>
           <Text style={styles.screenTitle} accessibilityRole="header">
-            Perfil
+            {t.profile.title}
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Editar perfil"
+            accessibilityLabel={t.profile.editProfile}
             onPress={() => router.push('/profile/edit')}
             hitSlop={8}
             style={({ pressed }) => [styles.editButton, pressed && styles.pressed]}>
             <Image source={require('@/assets/figma/icon-edit.svg')} style={styles.editIcon} tintColor={colors.neutral50} />
-            <Text style={styles.editText}>Editar</Text>
+            <Text style={styles.editText}>{t.profile.edit}</Text>
           </Pressable>
         </View>
 
@@ -100,19 +103,19 @@ export default function ProfileScreen() {
             <Text style={styles.bio}>{profile.bio}</Text>
           ) : (
             <Pressable accessibilityRole="button" onPress={() => router.push('/profile/edit')}>
-              <Text style={styles.addBio}>+ Agregar una bio</Text>
+              <Text style={styles.addBio}>{t.profile.addBio}</Text>
             </Pressable>
           )}
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ver tu progreso y logros"
+          accessibilityLabel={t.profile.progressLabel}
           onPress={() => router.push('/progress')}
           style={({ pressed }) => [styles.progressCard, pressed && styles.progressPressed]}>
           <View style={styles.progressTexts}>
-            <Text style={styles.progressTitle}>Tu progreso</Text>
-            <Text style={styles.progressSubtitle}>Semana, racha, récords y logros</Text>
+            <Text style={styles.progressTitle}>{t.profile.progress}</Text>
+            <Text style={styles.progressSubtitle}>{t.profile.progressSubtitle}</Text>
           </View>
           <Image
             source={require('@/assets/figma/icon-chevron.svg')}
@@ -122,25 +125,25 @@ export default function ProfileScreen() {
         </Pressable>
 
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>TUS DATOS</Text>
+          <Text style={styles.sectionLabel}>{t.profile.yourData}</Text>
           <View style={styles.row}>
-            <MetricTile label="Peso" value={num(profile.weight_kg)} unit={profile.weight_kg != null ? 'kg' : undefined} />
-            <MetricTile label="Altura" value={num(profile.height_cm)} unit={profile.height_cm != null ? 'cm' : undefined} />
+            <MetricTile label={t.profile.weight} value={num(profile.weight_kg)} unit={profile.weight_kg != null ? 'kg' : undefined} />
+            <MetricTile label={t.profile.height} value={num(profile.height_cm)} unit={profile.height_cm != null ? 'cm' : undefined} />
           </View>
           <View style={styles.row}>
-            <MetricTile label="Días por semana" value={num(profile.training_days_per_week)} />
-            <MetricTile label="Por sesión" value={num(profile.session_minutes)} unit={profile.session_minutes ? 'min' : undefined} />
+            <MetricTile label={t.profile.daysPerWeek} value={num(profile.training_days_per_week)} />
+            <MetricTile label={t.profile.perSession} value={num(profile.session_minutes)} unit={profile.session_minutes ? 'min' : undefined} />
           </View>
           <View style={styles.row}>
-            <MetricTile label="Nivel" value={levelLabel(profile.level)} />
+            <MetricTile label={t.profile.level} value={levelLabel(profile.level)} />
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionLabel}>OBJETIVOS</Text>
+          <Text style={styles.sectionLabel}>{t.profile.goals}</Text>
           <View style={styles.goals}>
             {profile.goals.length === 0 ? (
-              <Text style={styles.muted}>Sin objetivos elegidos</Text>
+              <Text style={styles.muted}>{t.profile.noGoals}</Text>
             ) : (
               profile.goals.map((g) => (
                 <View key={g} style={styles.goal}>
@@ -154,7 +157,7 @@ export default function ProfileScreen() {
         {/* Solo se muestra si declaró algo; estos datos no son públicos */}
         {(profile.injuries.length > 0 || profile.health_conditions.length > 0) && (
           <View style={styles.section}>
-            <Text style={styles.sectionLabel}>SALUD</Text>
+            <Text style={styles.sectionLabel}>{t.profile.health}</Text>
             <View style={styles.goals}>
               {profile.injuries.map((i) => (
                 <View key={i} style={styles.healthTag}>
@@ -167,21 +170,22 @@ export default function ProfileScreen() {
                 </View>
               ))}
             </View>
-            <Text style={styles.muted}>Las recomendaciones evitan cargar estas zonas. Solo tú ves estos datos.</Text>
+            <Text style={styles.muted}>{t.profile.healthNote}</Text>
           </View>
         )}
 
         <ThemeSelector />
+        <LanguageSelector />
 
         <View style={styles.actions}>
-          <Button title="Cerrar sesión" variant="ghost" onPress={onSignOut} disabled={deleting} />
+          <Button title={t.profile.signOut} variant="ghost" onPress={onSignOut} disabled={deleting} />
           <Pressable
             accessibilityRole="button"
             onPress={onDelete}
             disabled={deleting}
             hitSlop={8}
             style={({ pressed }) => [styles.delete, pressed && styles.pressed]}>
-            <Text style={styles.deleteText}>{deleting ? 'Eliminando cuenta…' : 'Eliminar cuenta'}</Text>
+            <Text style={styles.deleteText}>{deleting ? t.profile.deleting : t.profile.deleteAccount}</Text>
           </Pressable>
         </View>
       </ScrollView>

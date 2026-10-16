@@ -33,7 +33,7 @@ export type SavePlaylistItem = {
 
 // Bloque de la playlist con los datos del ejercicio (si es un bloque EXERCISE)
 const ITEM_SELECT =
-  'id, position, kind, sets, reps, duration_sec, rest_sec, weight_kg, notes, exercise:exercises(id, name, muscle_group, thumbnail_url, media_url)';
+  'id, position, kind, sets, reps, duration_sec, rest_sec, weight_kg, notes, exercise:exercises(id, name, name_es, muscle_group, thumbnail_url, media_url)';
 
 export const playlistRepository = {
   getMyRoutines(limit = 10) {

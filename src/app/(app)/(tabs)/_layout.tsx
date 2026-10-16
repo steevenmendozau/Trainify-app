@@ -3,6 +3,7 @@ import Tabs from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/home/tab-bar';
 import { useTheme } from '@/theme';
+import { LanguageScope } from '@/i18n';
 
 export default function AppLayout() {
   const { colors } = useTheme();
@@ -10,6 +11,7 @@ export default function AppLayout() {
     <Tabs
       initialRouteName="home"
       tabBar={(props) => <TabBar {...props} />}
+      screenLayout={({ children }) => <LanguageScope>{children}</LanguageScope>}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.neutral900 } }}>
       <Tabs.Screen name="home" />
       <Tabs.Screen name="library" />

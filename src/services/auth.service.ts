@@ -1,5 +1,7 @@
 // AuthService — reglas de negocio de registro, inicio de sesión y recuperación de contraseña (CU-01, CU-02, CU-03).
 // Valida antes de llamar al repositorio y traduce los errores de Supabase a mensajes para el usuario.
+import { strings } from '@/i18n';
+import type { Strings } from '@/i18n/es';
 import { authRepository } from '@/repositories/auth.repository';
 
 export class AuthError extends Error {
@@ -15,26 +17,36 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-z0-9_.]{3,30}$/; // mismo CHECK que user_profiles.username
 const MIN_PASSWORD = 8; // igual que Auth → Password settings
 
-// Códigos de error de Supabase Auth → mensaje para el usuario
+// Códigos de error de Supabase Auth → mensaje para el usuario, en el idioma activo
 // (https://supabase.com/docs/guides/auth/debugging/error-codes)
-const AUTH_ERRORS: Record<string, AuthError> = {
-  invalid_credentials: new AuthError('Correo o contraseña incorrectos.'), // CU-02 FA-1: mensaje genérico
-  email_not_confirmed: new AuthError('Confirma tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.'),
-  user_already_exists: new AuthError('Ya existe una cuenta con este correo.', 'email'),
-  email_exists: new AuthError('Ya existe una cuenta con este correo.', 'email'),
-  email_address_invalid: new AuthError('Ese correo no es válido o no puede recibir mensajes.', 'email'),
-  email_address_not_authorized: new AuthError('No podemos enviar correos a esa dirección por ahora.', 'email'),
-  weak_password: new AuthError(`La contraseña es muy débil. Usa al menos ${MIN_PASSWORD} caracteres.`, 'password'),
-  over_email_send_rate_limit: new AuthError('Enviamos demasiados correos. Espera unos minutos e intenta de nuevo.'),
-  over_request_rate_limit: new AuthError('Demasiados intentos. Espera un momento y vuelve a intentar.'),
-  signup_disabled: new AuthError('El registro está deshabilitado temporalmente.'),
-  same_password: new AuthError('La nueva contraseña debe ser distinta a la anterior.', 'password'),
-  otp_expired: new AuthError('El enlace ya expiró. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
-  flow_state_expired: new AuthError('El enlace ya expiró. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
-  session_not_found: new AuthError('El enlace ya no es válido. Pide uno nuevo desde "¿Olvidaste tu contraseña?".'),
+type ErrorKey = Exclude<keyof Strings['auth']['errors'], 'weakPassword' | 'passwordMin'>;
+const AUTH_ERRORS: Record<string, [ErrorKey | 'weakPassword', AuthError['field']?]> = {
+  invalid_credentials: ['invalidCredentials'], // CU-02 FA-1: mensaje genérico
+  email_not_confirmed: ['emailNotConfirmed'],
+  user_already_exists: ['emailExists', 'email'],
+  email_exists: ['emailExists', 'email'],
+  email_address_invalid: ['emailInvalid', 'email'],
+  email_address_not_authorized: ['emailNotAuthorized', 'email'],
+  weak_password: ['weakPassword', 'password'],
+  over_email_send_rate_limit: ['emailRateLimit'],
+  over_request_rate_limit: ['requestRateLimit'],
+  signup_disabled: ['signupDisabled'],
+  same_password: ['samePassword', 'password'],
+  otp_expired: ['linkExpired'],
+  flow_state_expired: ['linkExpired'],
+  session_not_found: ['linkInvalid'],
 };
 
-const INVALID_RECOVERY_LINK = new AuthError('El enlace no es válido o ya se usó. Pide uno nuevo desde "¿Olvidaste tu contraseña?".');
+const err = (key: ErrorKey, field?: AuthError['field']) => new AuthError(strings().auth.errors[key], field);
+
+function knownError(code: string | undefined | null): AuthError | undefined {
+  const entry = code ? AUTH_ERRORS[code] : undefined;
+  if (!entry) return undefined;
+  const [key, field] = entry;
+  return key === 'weakPassword' ? new AuthError(strings().auth.errors.weakPassword(MIN_PASSWORD), field) : err(key, field);
+}
+
+const invalidRecoveryLink = () => err('linkUsed');
 
 /** Parámetros del enlace, vengan en la query (?code=…) o en el fragmento (#access_token=…). */
 function linkParams(url: string) {
@@ -46,17 +58,18 @@ function linkParams(url: string) {
 }
 
 function mapSupabaseError(error: { message: string; code?: string }): AuthError {
-  if (error.code && AUTH_ERRORS[error.code]) return AUTH_ERRORS[error.code];
+  const known = knownError(error.code);
+  if (known) return known;
   const m = error.message.toLowerCase();
-  if (m.includes('network') || m.includes('fetch')) return new AuthError('Sin conexión a internet.'); // CU-01 FE-1
-  return new AuthError('Ocurrió un error. Intenta de nuevo.');
+  if (m.includes('network') || m.includes('fetch')) return err('offline'); // CU-01 FE-1
+  return err('unknown');
 }
 
 export const authService = {
   async signIn(emailRaw: string, password: string) {
     const email = emailRaw.trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) throw new AuthError('Ingresa un correo válido.', 'email');
-    if (!password) throw new AuthError('Ingresa tu contraseña.', 'password');
+    if (!EMAIL_RE.test(email)) throw err('emailRequired', 'email');
+    if (!password) throw err('passwordRequired', 'password');
 
     const { data, error } = await authRepository.signIn(email, password);
     if (error) throw mapSupabaseError(error);
@@ -69,15 +82,15 @@ export const authService = {
     const email = input.email.trim().toLowerCase();
 
     if (!USERNAME_RE.test(username))
-      throw new AuthError('Usa de 3 a 30 caracteres: letras, números, "_" o ".".', 'username');
-    if (!EMAIL_RE.test(email)) throw new AuthError('Ingresa un correo válido.', 'email');
+      throw err('usernameFormat', 'username');
+    if (!EMAIL_RE.test(email)) throw err('emailRequired', 'email');
     if (input.password.length < MIN_PASSWORD)
-      throw new AuthError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`, 'password');
-    if (input.password !== input.confirm) throw new AuthError('Las contraseñas no coinciden.', 'confirm');
+      throw new AuthError(strings().auth.errors.passwordMin(MIN_PASSWORD), 'password');
+    if (input.password !== input.confirm) throw err('passwordsDontMatch', 'confirm');
 
     const { data: available, error: availabilityError } = await authRepository.isUsernameAvailable(username);
     if (availabilityError) throw mapSupabaseError(availabilityError);
-    if (!available) throw new AuthError('Ese nombre de usuario ya está en uso.', 'username'); // CU-01 FA-1
+    if (!available) throw err('usernameTaken', 'username'); // CU-01 FA-1
 
     const { data, error } = await authRepository.signUp(email, input.password, username);
     if (error) throw mapSupabaseError(error);
@@ -86,7 +99,7 @@ export const authService = {
 
   async requestPasswordReset(emailRaw: string) {
     const email = emailRaw.trim().toLowerCase();
-    if (!EMAIL_RE.test(email)) throw new AuthError('Escribe tu correo arriba para enviarte el enlace.', 'email');
+    if (!EMAIL_RE.test(email)) throw err('resetEmailRequired', 'email');
     const { error } = await authRepository.resetPassword(email);
     // CU-03 FA-1: no se revela si el correo existe
     if (error && error.code !== 'user_not_found') throw mapSupabaseError(error);
@@ -103,7 +116,7 @@ export const authService = {
   async startPasswordRecovery(url: string | null) {
     const params = linkParams(url ?? '');
     if (params.get('error_code') || params.get('error')) {
-      throw AUTH_ERRORS[params.get('error_code') ?? ''] ?? INVALID_RECOVERY_LINK;
+      throw knownError(params.get('error_code')) ?? invalidRecoveryLink();
     }
     const code = params.get('code');
     const accessToken = params.get('access_token');
@@ -111,23 +124,23 @@ export const authService = {
 
     if (code) {
       const { error } = await authRepository.exchangeCodeForSession(code);
-      if (error) throw AUTH_ERRORS[error.code ?? ''] ?? INVALID_RECOVERY_LINK;
+      if (error) throw knownError(error.code) ?? invalidRecoveryLink();
       return;
     }
     if (accessToken && refreshToken) {
       const { error } = await authRepository.setSession(accessToken, refreshToken);
-      if (error) throw AUTH_ERRORS[error.code ?? ''] ?? INVALID_RECOVERY_LINK;
+      if (error) throw knownError(error.code) ?? invalidRecoveryLink();
       return;
     }
     const { data } = await authRepository.getSession();
-    if (!data.session) throw INVALID_RECOVERY_LINK;
+    if (!data.session) throw invalidRecoveryLink();
   },
 
   /** Guarda la contraseña nueva y cierra la sesión para que entre con ella (RF-03). */
   async updatePassword(password: string, confirm: string) {
     if (password.length < MIN_PASSWORD)
-      throw new AuthError(`La contraseña debe tener al menos ${MIN_PASSWORD} caracteres.`, 'password');
-    if (password !== confirm) throw new AuthError('Las contraseñas no coinciden.', 'confirm');
+      throw new AuthError(strings().auth.errors.passwordMin(MIN_PASSWORD), 'password');
+    if (password !== confirm) throw err('passwordsDontMatch', 'confirm');
 
     const { error } = await authRepository.updatePassword(password);
     if (error) throw mapSupabaseError(error);

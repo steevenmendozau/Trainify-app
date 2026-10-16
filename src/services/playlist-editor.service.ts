@@ -8,6 +8,8 @@ import {
   type SavePlaylistItem,
 } from '@/repositories/playlist.repository';
 import type { PlaylistBlock } from '@/services/playlist-detail.service';
+import { localizeBlocks, strings } from '@/i18n';
+import type { Strings } from '@/i18n/es';
 
 export type SpecialKind = 'REST' | 'HYDRATION' | 'WARMUP' | 'STRETCH';
 export type Visibility = 'PRIVATE' | 'PUBLIC';
@@ -183,54 +185,51 @@ export function needsRemoveConfirmation(block: DraftBlock) {
 
 // ─── Validación ───────────────────────────────────────────────────────────────
 
-function checkInt(value: number | null, { min, max, label, required }: { min: number; max: number; label: string; required: boolean }) {
-  // Concordancia: "las series deben…", "la duración debe…"
-  const plural = /^l[ao]s /.test(label);
-  const must = plural ? 'deben' : 'debe';
-  const can = plural ? 'pueden' : 'puede';
-  if (value === null) return required ? `Indica ${label}.` : undefined;
-  if (!Number.isInteger(value)) return `${capitalize(label)} ${must} ser un número entero.`;
-  if (value < min) return `${capitalize(label)} ${must} ser al menos ${min}.`;
-  if (value > max) return `${capitalize(label)} no ${can} pasar de ${max}.`;
+type NumericField = keyof Strings['editor']['validation']['fields'];
+
+function checkInt(value: number | null, { min, max, field, required }: { min: number; max: number; field: NumericField; required: boolean }) {
+  const m = strings().editor.validation.fields[field];
+  if (value === null) return required ? m.required : undefined;
+  if (!Number.isInteger(value)) return m.integer;
+  if (value < min) return m.min(min);
+  if (value > max) return m.max(max);
   return undefined;
 }
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** Mismas reglas que save_playlist (CU-07, CU-08), con mensajes en español. */
+/** Mismas reglas que save_playlist (CU-07, CU-08), con mensajes en el idioma activo. */
 export function validateDraft(draft: PlaylistDraft): DraftErrors {
   const errors: DraftErrors = { blocks: {} };
 
   const name = draft.name.trim();
-  if (!name) errors.name = 'Ponle un nombre a la rutina.';
-  else if (name.length > LIMITS.name) errors.name = `El nombre no puede pasar de ${LIMITS.name} caracteres.`;
+  if (!name) errors.name = strings().editor.validation.nameRequired;
+  else if (name.length > LIMITS.name) errors.name = strings().editor.validation.nameTooLong(LIMITS.name);
   if (draft.description.trim().length > LIMITS.description) {
-    errors.description = `La descripción no puede pasar de ${LIMITS.description} caracteres.`;
+    errors.description = strings().editor.validation.descriptionTooLong(LIMITS.description);
   }
 
   // CU-07, flujo de excepción 1
   if (!draft.blocks.some((b) => b.kind === 'EXERCISE')) {
-    errors.general = 'Agrega al menos un ejercicio para guardar la rutina.';
+    errors.general = strings().editor.validation.noExercise;
   }
 
   for (const block of draft.blocks) {
     const e: DraftErrors['blocks'][string] = {};
     if (block.kind === 'EXERCISE') {
-      e.sets = checkInt(block.sets, { min: 1, max: LIMITS.sets, label: 'las series', required: true });
+      e.sets = checkInt(block.sets, { min: 1, max: LIMITS.sets, field: 'sets', required: true });
       // CU-08, flujo alternativo 1: repeticiones O duración, según el toggle
       if (block.mode === 'reps') {
-        e.reps = checkInt(block.reps, { min: 1, max: LIMITS.reps, label: 'las repeticiones', required: true });
+        e.reps = checkInt(block.reps, { min: 1, max: LIMITS.reps, field: 'reps', required: true });
       } else {
-        e.duration_sec = checkInt(block.duration_sec, { min: 1, max: LIMITS.duration_sec, label: 'la duración', required: true });
+        e.duration_sec = checkInt(block.duration_sec, { min: 1, max: LIMITS.duration_sec, field: 'duration', required: true });
       }
-      e.rest_sec = checkInt(block.rest_sec, { min: 0, max: LIMITS.rest_sec, label: 'el descanso', required: false });
+      e.rest_sec = checkInt(block.rest_sec, { min: 0, max: LIMITS.rest_sec, field: 'rest', required: false });
       if (block.weight_kg !== null) {
-        if (Number.isNaN(block.weight_kg) || block.weight_kg < 0) e.weight_kg = 'El peso no puede ser negativo.';
-        else if (block.weight_kg > LIMITS.weight_kg) e.weight_kg = `El peso no puede pasar de ${LIMITS.weight_kg} kg.`;
+        if (Number.isNaN(block.weight_kg) || block.weight_kg < 0) e.weight_kg = strings().editor.validation.weightNegative;
+        else if (block.weight_kg > LIMITS.weight_kg) e.weight_kg = strings().editor.validation.weightMax(LIMITS.weight_kg);
       }
     } else {
-      e.duration_sec = checkInt(block.duration_sec, { min: 1, max: LIMITS.duration_sec, label: 'la duración', required: true });
-      if ((block.notes ?? '').length > LIMITS.notes) e.notes = `La nota no puede pasar de ${LIMITS.notes} caracteres.`;
+      e.duration_sec = checkInt(block.duration_sec, { min: 1, max: LIMITS.duration_sec, field: 'duration', required: true });
+      if ((block.notes ?? '').length > LIMITS.notes) e.notes = strings().editor.validation.noteTooLong(LIMITS.notes);
     }
     const clean = Object.fromEntries(Object.entries(e).filter(([, msg]) => msg));
     if (Object.keys(clean).length > 0) errors.blocks[block.key] = clean;
@@ -295,14 +294,14 @@ export function draftSnapshot(draft: PlaylistDraft) {
 /** Traduce los errores de la base a algo que el usuario entienda. */
 function saveErrorMessage(error: { code?: string; message: string }) {
   // 42501: RLS (no es tu rutina o usaste un ejercicio personalizado de otra persona)
-  if (error.code === '42501') return 'No tienes permiso para guardar esta rutina o alguno de sus ejercicios.';
+  if (error.code === '42501') return strings().editor.saveErrors.permission;
   // 23503: un ejercicio ya no existe
-  if (error.code === '23503') return 'Uno de los ejercicios ya no existe. Quítalo y vuelve a intentar.';
+  if (error.code === '23503') return strings().editor.saveErrors.missingExercise;
   // P0001 / 23514: reglas de save_playlist (exercise_id, sets, reps XOR duración, mínimo un ejercicio)
   if (error.code === 'P0001' || error.code === '23514') {
-    return 'La rutina tiene un bloque incompleto. Revisa series, repeticiones o duración y vuelve a intentar.';
+    return strings().editor.saveErrors.incompleteBlock;
   }
-  return 'No se pudo guardar la rutina. Revisa tu conexión y vuelve a intentar.';
+  return strings().editor.saveErrors.network;
 }
 
 export const playlistEditorService = {
@@ -312,13 +311,13 @@ export const playlistEditorService = {
       playlistRepository.getSummary(playlistId),
       playlistRepository.getItems(playlistId),
     ]);
-    if (summaryRes.error || itemsRes.error) throw new Error('No se pudo cargar la rutina.');
+    if (summaryRes.error || itemsRes.error) throw new Error(strings().loadErrors.playlist);
     const summary = summaryRes.data;
-    if (!summary) throw new Error('Esta rutina no existe o es privada.');
+    if (!summary) throw new Error(strings().editor.saveErrors.notFound);
     if (summary.owner_id !== userId) {
-      throw new Error('Solo puedes editar tus propias rutinas. Duplícala para tener una copia editable.');
+      throw new Error(strings().editor.saveErrors.notOwner);
     }
-    return fromLoaded(summary, itemsRes.data ?? []);
+    return fromLoaded(summary, localizeBlocks(itemsRes.data ?? []));
   },
 
   /** Valida, guarda cabecera y bloques en una transacción y devuelve el id de la rutina. */
@@ -327,15 +326,15 @@ export const playlistEditorService = {
     if (hasErrors(errors)) throw new Error(firstError(errors));
 
     const { data, error } = await playlistRepository.savePlaylist(toSaveHeader(draft), toSaveItems(draft));
-    if (error || !data) throw new Error(error ? saveErrorMessage(error) : 'No se pudo guardar la rutina.');
+    if (error || !data) throw new Error(error ? saveErrorMessage(error) : strings().editor.saveErrors.generic);
     return data;
   },
 
   /** Reordenado rápido fuera del editor: itemIds debe traer TODOS los bloques. */
   async reorderItems(playlistId: string, itemIds: string[]) {
-    if (itemIds.length === 0) throw new Error('La rutina no tiene bloques que ordenar.');
-    if (new Set(itemIds).size !== itemIds.length) throw new Error('Hay bloques repetidos en el nuevo orden.');
+    if (itemIds.length === 0) throw new Error(strings().editor.saveErrors.nothingToSort);
+    if (new Set(itemIds).size !== itemIds.length) throw new Error(strings().editor.saveErrors.duplicated);
     const { error } = await playlistRepository.reorderItems(playlistId, itemIds);
-    if (error) throw new Error(error.code === '42501' ? 'Solo puedes ordenar tus propias rutinas.' : 'No se pudo guardar el nuevo orden.');
+    if (error) throw new Error(error.code === '42501' ? strings().editor.saveErrors.sortNotOwner : strings().editor.saveErrors.sortFailed);
   },
 };

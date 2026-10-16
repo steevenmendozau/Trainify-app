@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   uri: string | null;
@@ -17,6 +18,7 @@ type Props = {
 const SIZE = 132;
 
 export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -25,7 +27,7 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
         <View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={uri ? 'Cambiar imagen' : 'Elegir imagen'}
+            accessibilityLabel={uri ? t.exercises.changeImage : t.exercises.chooseImage}
             disabled={loading}
             onPress={onPick}
             style={({ pressed }) => [styles.box, !uri && styles.boxEmpty, !!error && styles.boxError, pressed && styles.pressed]}>
@@ -38,7 +40,7 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
                 <View style={styles.plus}>
                   <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.plusIcon} />
                 </View>
-                <Text style={styles.boxText}>Añadir imagen</Text>
+                <Text style={styles.boxText}>{t.exercises.addImage}</Text>
               </>
             )}
           </Pressable>
@@ -46,15 +48,15 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
 
         <View style={styles.side}>
           <Text style={styles.hint}>
-            Opcional. Una foto o GIF que muestre el movimiento. WebP, GIF, JPG o PNG de hasta 2 MB.
+            {t.exercises.imageHint}
           </Text>
           {!!uri && !loading && (
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={onPick} hitSlop={6}>
-                <Text style={styles.link}>Cambiar</Text>
+                <Text style={styles.link}>{t.exercises.change}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={onRemove} hitSlop={6}>
-                <Text style={styles.remove}>Quitar</Text>
+                <Text style={styles.remove}>{t.exercises.remove}</Text>
               </Pressable>
             </View>
           )}

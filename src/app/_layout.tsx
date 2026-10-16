@@ -18,6 +18,7 @@ import { DialogHost } from '@/components/ui/dialog-host';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { fontFamilies } from '@/theme/tokens';
 import { ThemeProvider, useTheme } from '@/theme';
+import { LanguageProvider } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -92,10 +93,12 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
         <ThemedNavigation>
-          <AuthProvider>
-            <RootNavigator />
-          </AuthProvider>
-          <DialogHost />
+          <LanguageProvider>
+            <AuthProvider>
+              <RootNavigator />
+            </AuthProvider>
+            <DialogHost />
+          </LanguageProvider>
         </ThemedNavigation>
       </ThemeProvider>
     </GestureHandlerRootView>

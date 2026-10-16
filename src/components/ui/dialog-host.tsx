@@ -7,8 +7,10 @@ import { Modal, Platform, Pressable, Text, View } from 'react-native';
 import { registerWebDialog, type WebDialogRequest } from '@/lib/notify';
 import { makeStyles, typography } from '@/theme';
 import { radii } from '@/theme/tokens';
+import { useI18n } from '@/i18n';
 
 export function DialogHost() {
+  const { t } = useI18n();
   const styles = useStyles();
   const [queue, setQueue] = useState<WebDialogRequest[]>([]);
 
@@ -29,7 +31,7 @@ export function DialogHost() {
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={() => close(false)}>
-      <Pressable style={styles.backdrop} onPress={() => close(false)} accessibilityLabel="Cerrar">
+      <Pressable style={styles.backdrop} onPress={() => close(false)} accessibilityLabel={t.common.close}>
         {/* El Pressable interno evita que tocar dentro de la tarjeta la cierre */}
         <Pressable style={styles.card} onPress={() => {}} accessibilityRole="alert">
           <Text style={styles.title}>{current.title}</Text>

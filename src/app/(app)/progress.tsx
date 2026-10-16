@@ -17,12 +17,14 @@ import {
 } from '@/services/progress.service';
 import { fontFamilies, makeStyles, spacing, typography, useTheme } from '@/theme';
 import { radii } from '@/theme/tokens';
+import { currentLocale, strings, useI18n } from '@/i18n';
 
 const CHART_HEIGHT = 96;
 
-const formatNumber = (n: number) => new Intl.NumberFormat('es').format(Math.round(n));
+const formatNumber = (n: number) => new Intl.NumberFormat(currentLocale()).format(Math.round(n));
 
 export default function ProgressScreen() {
+  const { t, lang } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -40,7 +42,7 @@ export default function ProgressScreen() {
           setData(d);
           setError(null);
         })
-        .catch((err) => current && setError(err instanceof Error ? err.message : 'No se pudo cargar tu progreso.'));
+        .catch((err) => current && setError(err instanceof Error ? err.message : strings().loadErrors.progress));
       return () => {
         current = false;
       };
@@ -53,7 +55,7 @@ export default function ProgressScreen() {
         {error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Volver" variant="ghost" onPress={() => router.back()} />
+            <Button title={t.common.back} variant="ghost" onPress={() => router.back()} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -72,39 +74,39 @@ export default function ProgressScreen() {
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 40 }]}>
         <BackButton />
         <Text style={styles.title} accessibilityRole="header">
-          Tu progreso
+          {t.progress.title}
         </Text>
 
         {/* Semana actual frente a la meta del onboarding */}
         <View style={styles.card}>
-          <Text style={styles.overline}>ESTA SEMANA</Text>
+          <Text style={styles.overline}>{t.progress.thisWeek}</Text>
           <Text style={styles.weekValue}>
-            {week.sessions} <Text style={styles.weekGoal}>de {week.goal} entrenamientos</Text>
+            {week.sessions} <Text style={styles.weekGoal}>{t.progress.ofGoal(week.goal)}</Text>
           </Text>
-          <View style={styles.bar} accessible accessibilityLabel={`${Math.round(weekProgress * 100)} % de tu meta semanal`}>
+          <View style={styles.bar} accessible accessibilityLabel={t.progress.goalPercent(Math.round(weekProgress * 100))}>
             <View style={[styles.barFill, { width: `${weekProgress * 100}%` }]} />
           </View>
           <Text style={styles.muted}>
             {week.sessions >= week.goal
-              ? '¡Cumpliste tu meta de esta semana!'
-              : `Te ${week.goal - week.sessions === 1 ? 'falta 1 entrenamiento' : `faltan ${week.goal - week.sessions} entrenamientos`} para tu meta.`}
+              ? t.progress.goalMet
+              : t.progress.missing(week.goal - week.sessions)}
           </Text>
           <View style={styles.stats}>
-            <Stat value={formatNumber(week.minutes)} label="minutos" />
-            <Stat value={formatNumber(week.sets)} label="series" />
-            <Stat value={formatNumber(week.volume_kg)} label="kg levantados" />
+            <Stat value={formatNumber(week.minutes)} label={t.progress.minutes} />
+            <Stat value={formatNumber(week.sets)} label={t.progress.sets} />
+            <Stat value={formatNumber(week.volume_kg)} label={t.progress.kgLifted} />
           </View>
         </View>
 
         {/* Últimas 8 semanas; la línea marca la meta */}
         <View style={styles.card}>
-          <Text style={styles.overline}>ÚLTIMAS 8 SEMANAS</Text>
+          <Text style={styles.overline}>{t.progress.lastWeeks}</Text>
           <View style={styles.chart}>
             <View style={[styles.goalLine, { bottom: (week.goal / maxWeek) * CHART_HEIGHT }]} />
             {weeks.map((w, i) => {
               const isCurrent = i === weeks.length - 1;
               return (
-                <View key={w.start} style={styles.chartCol} accessible accessibilityLabel={`Semana del ${shortDay(w.start)}: ${w.sessions} entrenamientos`}>
+                <View key={w.start} style={styles.chartCol} accessible accessibilityLabel={t.progress.weekBar(shortDay(w.start), w.sessions)}>
                   <View style={styles.chartTrack}>
                     <View
                       style={[
@@ -115,32 +117,32 @@ export default function ProgressScreen() {
                       ]}
                     />
                   </View>
-                  <Text style={styles.chartLabel}>{shortDay(w.start).split(' ')[0]}</Text>
+                  <Text style={styles.chartLabel}>{Number(w.start.slice(8, 10))}</Text>
                 </View>
               );
             })}
           </View>
-          <Text style={styles.muted}>La línea es tu meta de {week.goal} días por semana.</Text>
+          <Text style={styles.muted}>{t.progress.goalLine(week.goal)}</Text>
         </View>
 
         <View style={styles.row}>
           <View style={[styles.card, styles.half]}>
-            <Text style={styles.overline}>RACHA ACTUAL</Text>
+            <Text style={styles.overline}>{t.progress.currentStreak}</Text>
             <Text style={styles.bigValue}>
-              {streak.current} <Text style={styles.unit}>{streak.current === 1 ? 'día' : 'días'}</Text>
+              {streak.current} <Text style={styles.unit}>{t.progress.day(streak.current)}</Text>
             </Text>
           </View>
           <View style={[styles.card, styles.half]}>
-            <Text style={styles.overline}>MEJOR RACHA</Text>
+            <Text style={styles.overline}>{t.progress.bestStreak}</Text>
             <Text style={styles.bigValue}>
-              {streak.best} <Text style={styles.unit}>{streak.best === 1 ? 'día' : 'días'}</Text>
+              {streak.best} <Text style={styles.unit}>{t.progress.day(streak.best)}</Text>
             </Text>
           </View>
         </View>
 
         {records.length > 0 && (
           <View style={styles.card}>
-            <Text style={styles.overline}>RÉCORDS PERSONALES</Text>
+            <Text style={styles.overline}>{t.progress.records}</Text>
             {records.map((r) => (
               <Pressable
                 key={`${r.exercise_id}-${r.day}`}
@@ -149,10 +151,10 @@ export default function ProgressScreen() {
                 style={({ pressed }) => [styles.record, pressed && styles.pressed]}>
                 <View style={styles.flex}>
                   <Text style={styles.recordName} numberOfLines={1}>
-                    {r.name}
+                    {lang === 'es' ? (r.name_es ?? r.name) : r.name}
                   </Text>
                   <Text style={styles.muted}>
-                    {shortDay(r.day)} · antes {formatNumber(r.previous_kg)} kg
+                    {t.progress.before(shortDay(r.day), formatNumber(r.previous_kg))}
                   </Text>
                 </View>
                 <Text style={styles.recordValue}>{r.weight_kg} kg</Text>
@@ -162,9 +164,9 @@ export default function ProgressScreen() {
         )}
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Logros</Text>
+          <Text style={styles.sectionTitle}>{t.progress.achievements}</Text>
           <Text style={styles.muted}>
-            {unlockedCount(list)} de {list.length}
+            {t.progress.unlockedOf(unlockedCount(list), list.length)}
           </Text>
         </View>
         <View style={styles.grid}>
@@ -188,13 +190,14 @@ function Stat({ value, label }: { value: string; label: string }) {
 }
 
 function AchievementTile({ achievement: a }: { achievement: Achievement }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const ratio = a.current / a.target;
   return (
     <View
       style={[styles.tile, a.unlocked && styles.tileUnlocked]}
       accessible
-      accessibilityLabel={`${a.title}. ${a.description}. ${a.unlocked ? 'Desbloqueado' : `${formatNumber(a.current)} de ${formatNumber(a.target)}`}`}>
+      accessibilityLabel={t.progress.achievementLabel(a.title, a.description, a.unlocked ? t.progress.unlocked : t.progress.unlockedOf(a.current, a.target))}>
       <View style={[styles.medal, a.unlocked && styles.medalUnlocked]}>
         <Text style={[styles.medalText, a.unlocked && styles.medalTextUnlocked]}>{a.unlocked ? '★' : '☆'}</Text>
       </View>
@@ -210,7 +213,7 @@ function AchievementTile({ achievement: a }: { achievement: Achievement }) {
             <View style={[styles.barFill, { width: `${ratio * 100}%` }]} />
           </View>
           <Text style={styles.tileProgress}>
-            {formatNumber(a.current)} de {formatNumber(a.target)}
+            {t.progress.unlockedOf(a.current, a.target)}
           </Text>
         </>
       )}

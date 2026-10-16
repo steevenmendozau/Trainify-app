@@ -6,18 +6,10 @@ import { useOnboarding } from '@/providers/onboarding-provider';
 import { DAYS_OPTIONS } from '@/services/profile.service';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
-
-const HINTS: Record<number, string> = {
-  1: 'Un día bien aprovechado ya suma. ¡Empecemos!',
-  2: 'Buen punto de partida para crear el hábito.',
-  3: 'Ideal para empezar: rutinas de cuerpo completo.',
-  4: 'Perfecto para dividir en tren superior e inferior.',
-  5: 'Te armamos una división por grupos musculares.',
-  6: 'Nivel atleta: no olvides los días de descanso activo.',
-  7: 'Todos los días: incluiremos sesiones suaves y movilidad.',
-};
+import { useI18n } from '@/i18n';
 
 export default function FrequencyStep() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { answers, update } = useOnboarding();
   const days = answers.daysPerWeek;
@@ -25,8 +17,8 @@ export default function FrequencyStep() {
   return (
     <OnboardingStep
       step="frequency"
-      title="¿Cuántos días por semana entrenarás?"
-      subtitle="Lo usamos para tu plan semanal y tu racha."
+      title={t.onboarding.frequencyTitle}
+      subtitle={t.onboarding.frequencySubtitle}
       canContinue={days !== null}>
       <View style={styles.row} accessibilityRole="radiogroup">
         {DAYS_OPTIONS.map((d) => {
@@ -35,7 +27,7 @@ export default function FrequencyStep() {
             <Pressable
               key={d}
               accessibilityRole="radio"
-              accessibilityLabel={`${d} ${d === 1 ? 'día' : 'días'}`}
+              accessibilityLabel={t.common.days(d)}
               accessibilityState={{ checked: active }}
               onPress={() => update({ daysPerWeek: d })}
               style={({ pressed }) => [styles.day, active && styles.dayActive, pressed && styles.pressed]}>
@@ -47,9 +39,9 @@ export default function FrequencyStep() {
       {days !== null && (
         <View style={styles.hint}>
           <Text style={styles.hintTitle}>
-            {days} {days === 1 ? 'día' : 'días'} por semana
+            {t.onboarding.perWeek(days)}
           </Text>
-          <Text style={styles.hintBody}>{HINTS[days]}</Text>
+          <Text style={styles.hintBody}>{t.onboarding.frequencyHints[days - 1]}</Text>
         </View>
       )}
     </OnboardingStep>

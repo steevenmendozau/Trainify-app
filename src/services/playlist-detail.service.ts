@@ -7,6 +7,8 @@ import {
   type PublicProfile,
 } from '@/repositories/playlist.repository';
 import type { PlaylistCardData } from '@/services/home.service';
+import { unwrap } from '@/lib/unwrap';
+import { localizeBlocks, strings } from '@/i18n';
 
 type RawItem = NonNullable<Awaited<ReturnType<typeof playlistRepository.getItems>>['data']>[number];
 export type PlaylistBlock = RawItem;
@@ -21,13 +23,8 @@ export type PlaylistDetail = {
   owners: Record<string, PublicProfile>;
 };
 
-// Etiquetas de los bloques especiales (RF-09)
-export const SPECIAL_BLOCK_LABELS: Record<string, string> = {
-  WARMUP: 'Calentamiento',
-  STRETCH: 'Estiramiento',
-  REST: 'Descanso',
-  HYDRATION: 'Hidratación',
-};
+/** Etiqueta de un bloque especial (RF-09) en el idioma activo */
+export const specialBlockLabel = (kind: string) => strings().editor.specialKinds[kind] ?? kind;
 
 /** "4×8 · 80kg", "3×40s", "5 min" */
 export function blockPrescription(b: PlaylistBlock) {
@@ -40,18 +37,13 @@ export function blockPrescription(b: PlaylistBlock) {
   return b.weight_kg ? `${volume} · ${Number(b.weight_kg)}kg` : volume;
 }
 
-const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
-  if (error) throw new Error(`No se pudo cargar ${what}.`);
-  return data as T;
-};
-
 async function loadRelated(summary: PlaylistSummary, userId: string) {
   const byGoal = summary.goal
-    ? unwrap(await playlistRepository.publicByGoal(summary.goal, userId, 7), 'las sugerencias')
+    ? unwrap(await playlistRepository.publicByGoal(summary.goal, userId, 7), 'suggestions')
     : [];
   let related: PlaylistCardData[] = byGoal.filter((p) => p.id !== summary.id);
   if (related.length < 2) {
-    const recs = unwrap(await playlistRepository.recommend(6), 'las sugerencias') ?? [];
+    const recs = unwrap(await playlistRepository.recommend(6), 'suggestions') ?? [];
     related = [...related, ...recs.filter((p) => p.id !== summary.id && !related.some((r) => r.id === p.id))];
   }
   return related.slice(0, 6);
@@ -59,17 +51,17 @@ async function loadRelated(summary: PlaylistSummary, userId: string) {
 
 export const playlistDetailService = {
   async load(playlistId: string, userId: string): Promise<PlaylistDetail> {
-    const summary = unwrap(await playlistRepository.getSummary(playlistId), 'la rutina');
-    if (!summary) throw new Error('Esta rutina no existe o es privada.');
+    const summary = unwrap(await playlistRepository.getSummary(playlistId), 'playlist');
+    if (!summary) throw new Error(strings().editor.saveErrors.notFound);
 
     const [blocks, statsRows, related] = await Promise.all([
-      playlistRepository.getItems(playlistId).then((r) => unwrap(r, 'los ejercicios') ?? []),
-      playlistRepository.stats(playlistId).then((r) => unwrap(r, 'los contadores') ?? []),
+      playlistRepository.getItems(playlistId).then((r) => localizeBlocks(unwrap(r, 'exercises') ?? [])),
+      playlistRepository.stats(playlistId).then((r) => unwrap(r, 'counters') ?? []),
       loadRelated(summary, userId),
     ]);
 
     const ownerIds = [...new Set([summary.owner_id!, ...related.map((p) => p.owner_id!)])];
-    const owners = unwrap(await playlistRepository.publicProfiles(ownerIds), 'los autores') ?? [];
+    const owners = unwrap(await playlistRepository.publicProfiles(ownerIds), 'authors') ?? [];
 
     return {
       summary,
@@ -87,14 +79,14 @@ export const playlistDetailService = {
     const { error } = saved
       ? await playlistRepository.unsave(playlistId, userId)
       : await playlistRepository.save(playlistId);
-    if (error) throw new Error(saved ? 'No se pudo quitar de guardadas.' : 'No se pudo guardar la rutina.');
+    if (error) throw new Error(saved ? strings().playlist.unsaveError : strings().playlist.saveError);
     return !saved;
   },
 
   /** Crea una copia independiente en la biblioteca del usuario y devuelve su id. */
   async duplicate(playlistId: string) {
     const { data, error } = await playlistRepository.duplicate(playlistId);
-    if (error || !data) throw new Error('No se pudo duplicar la rutina.');
+    if (error || !data) throw new Error(strings().playlist.duplicateError);
     return data;
   },
 };

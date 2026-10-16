@@ -4,19 +4,21 @@ import { Text, View } from 'react-native';
 import type { ExerciseSessionEntry } from '@/services/exercise.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export function SessionHistory({ sessions }: { sessions: ExerciseSessionEntry[] }) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
     <View>
       {sessions.map((s, i) => {
-        const best = s.topWeight !== null ? `${Number(s.topWeight)} kg` : s.topReps !== null ? `${s.topReps} reps` : '—';
+        const best = s.topWeight !== null ? t.exercises.kg(Number(s.topWeight)) : s.topReps !== null ? t.exercises.reps(s.topReps) : '—';
         return (
           <View
             key={s.sessionId}
             style={[styles.row, i < sessions.length - 1 && styles.divider]}
             accessible
-            accessibilityLabel={`${s.when}: ${s.volume}, ${best}`}>
+            accessibilityLabel={t.exercises.historyRow(s.when, s.volume, best)}>
             <Text style={styles.when}>{s.when}</Text>
             <Text style={styles.volume}>{s.volume}</Text>
             <Text style={styles.best}>{best}</Text>

@@ -4,13 +4,14 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MUSCLE_LABELS } from '@/lib/labels';
+import { muscleLabel } from '@/lib/labels';
 import { LIMITS, type DraftErrors, type DraftExercise, type EditorExercise } from '@/services/playlist-editor.service';
 import { fontFamilies, radii, typography } from '@/theme/tokens';
 
 import { BlockActions, DragHandle } from './block-controls';
 import { NumberStepper } from './number-stepper';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Patch = Partial<Pick<DraftExercise, 'sets' | 'reps' | 'duration_sec' | 'rest_sec' | 'weight_kg'>>;
 
@@ -29,12 +30,13 @@ type Props = {
 };
 
 export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleMode, onRemove, onMoveUp, onMoveDown, onDrag }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   // El tipo dice que siempre hay ejercicio; si una fila llegara sin él, se muestra un aviso en vez de romper
   const exercise = block.exercise as EditorExercise | undefined;
-  const name = exercise?.name ?? 'Ejercicio no disponible';
-  const muscle = exercise ? (MUSCLE_LABELS[exercise.muscle_group] ?? exercise.muscle_group) : 'Quítalo y elige otro del banco';
+  const name = exercise?.name ?? t.editor.unavailable;
+  const muscle = exercise ? muscleLabel(exercise.muscle_group) : t.editor.unavailableHint;
 
   return (
     <View style={[styles.card, !!errors && styles.cardError]}>
@@ -61,15 +63,15 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
       </View>
 
       {/* CU-08, flujo alternativo 1: repeticiones O duración */}
-      <View style={styles.toggle} accessibilityRole="radiogroup" accessibilityLabel="Medir por">
-        <ToggleOption label="Repeticiones" active={block.mode === 'reps'} onPress={block.mode === 'reps' ? undefined : onToggleMode} />
-        <ToggleOption label="Tiempo" active={block.mode === 'time'} onPress={block.mode === 'time' ? undefined : onToggleMode} />
+      <View style={styles.toggle} accessibilityRole="radiogroup" accessibilityLabel={t.editor.measureBy}>
+        <ToggleOption label={t.editor.reps} active={block.mode === 'reps'} onPress={block.mode === 'reps' ? undefined : onToggleMode} />
+        <ToggleOption label={t.editor.time} active={block.mode === 'time'} onPress={block.mode === 'time' ? undefined : onToggleMode} />
       </View>
 
       <View style={styles.grid}>
         <View style={styles.cell}>
           <NumberStepper
-            label="Series"
+            label={t.editor.sets}
             value={block.sets}
             onChange={(sets) => onChange({ sets })}
             min={1}
@@ -80,7 +82,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
         <View style={styles.cell}>
           {block.mode === 'reps' ? (
             <NumberStepper
-              label="Reps"
+              label={t.editor.repsShort}
               value={block.reps}
               onChange={(reps) => onChange({ reps })}
               min={1}
@@ -89,7 +91,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
             />
           ) : (
             <NumberStepper
-              label="Duración"
+              label={t.editor.duration}
               value={block.duration_sec}
               onChange={(duration_sec) => onChange({ duration_sec })}
               step={5}
@@ -102,7 +104,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
         </View>
         <View style={styles.cell}>
           <NumberStepper
-            label="Descanso"
+            label={t.editor.rest}
             value={block.rest_sec}
             onChange={(rest_sec) => onChange({ rest_sec })}
             step={15}
@@ -114,7 +116,7 @@ export function ExerciseBlockEditor({ block, number, errors, onChange, onToggleM
         </View>
         <View style={styles.cell}>
           <NumberStepper
-            label="Peso"
+            label={t.editor.weight}
             value={block.weight_kg}
             onChange={(weight_kg) => onChange({ weight_kg })}
             step={2.5}

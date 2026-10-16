@@ -21,12 +21,14 @@ import { useAuth } from '@/providers/auth-provider';
 import { homeService, type HomeData } from '@/services/home.service';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const openPlaylist = (id: string | null) => id && router.push(`/playlist/${id}`);
 // Las pantallas de categorías y "ver todo" llegan con la Biblioteca
-const comingSoon = () => notify('Próximamente', 'Esta lista completa llegará con la Biblioteca.');
+const comingSoon = () => notify(strings().common.comingSoon, strings().home.listSoon);
 
 export default function HomeScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -41,7 +43,7 @@ export default function HomeScreen() {
       setError(null);
       setData(await homeService.load(profile));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar el inicio.');
+      setError(err instanceof Error ? err.message : strings().loadErrors.home);
     }
   }, [profile]);
 
@@ -69,7 +71,7 @@ export default function HomeScreen() {
         {/* Encabezado: fecha, racha y avatar */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.today}>Hoy</Text>
+            <Text style={styles.today}>{t.home.today}</Text>
             <Text style={styles.date}>{formatToday()}</Text>
           </View>
           <View style={styles.headerRight}>
@@ -82,13 +84,13 @@ export default function HomeScreen() {
         {error && (
           <View style={styles.error}>
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" variant="ghost" onPress={load} />
+            <Button title={t.common.retry} variant="ghost" onPress={load} />
           </View>
         )}
 
         {data && (
           <View style={styles.sections}>
-            <Section title="Tus Rutinas">
+            <Section title={t.home.yourRoutines}>
               <Carousel gap={21}>
                 {data.routines.length === 0 ? (
                   <EmptyRoutineCard onPress={() => router.navigate('/create')} />
@@ -99,7 +101,7 @@ export default function HomeScreen() {
             </Section>
 
             {data.category && (
-              <Section title={data.category.label} action="Ver Categorías" onAction={comingSoon}>
+              <Section title={data.category.label} action={t.home.seeCategories} onAction={comingSoon}>
                 <Carousel gap={16}>
                   {data.category.items.map((p) => (
                     <PlaylistCard key={p.id} playlist={p} owner={data.owners[p.owner_id!]} onPress={() => openPlaylist(p.id)} />
@@ -109,7 +111,7 @@ export default function HomeScreen() {
             )}
 
             {data.forYou.length > 0 && (
-              <Section title="Exclusivo para ti" action="Ver Categorías" onAction={comingSoon}>
+              <Section title={t.home.forYou} action={t.home.seeCategories} onAction={comingSoon}>
                 <Carousel gap={14}>
                   {data.forYou.map((p) => (
                     <PlaylistCard
@@ -126,7 +128,7 @@ export default function HomeScreen() {
             )}
 
             {data.community.length > 0 && (
-              <Section title="De la comunidad" action="Ver todo" onAction={comingSoon}>
+              <Section title={t.home.community} action={t.home.seeAll} onAction={comingSoon}>
                 <View style={styles.list}>
                   {data.community.map((p) => (
                     <PlaylistRow
