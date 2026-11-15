@@ -13,6 +13,17 @@ export const calendarRepository = {
     return supabase.rpc('get_calendar', { p_from: from, p_to: to, p_tz: tz });
   },
 
+  /** Sesiones completadas entre dos instantes (ISO), con sus series para sumar volumen. */
+  completedSessions(fromIso: string, toIso: string) {
+    return supabase
+      .from('workout_sessions')
+      .select('id, playlist_name, started_at, total_duration_sec, rpe, session_set_logs(reps_done, weight_kg)')
+      .eq('status', 'COMPLETED')
+      .gte('started_at', fromIso)
+      .lt('started_at', toIso)
+      .order('started_at');
+  },
+
   /** Asignaciones del usuario: sirven para saber si una rutina del día se repite. */
   scheduled() {
     return supabase.from('scheduled_workouts').select('*');

@@ -1,4 +1,5 @@
-// Control segmentado para ajustes con pocas opciones (apariencia, idioma). Se usa en el perfil.
+// Control segmentado para ajustes con pocas opciones (apariencia, idioma, tipo de demostración).
+// showLabel={false} cuando la sección ya tiene su título: label sigue sirviendo para lectores de pantalla.
 import { Pressable, Text, View } from 'react-native';
 
 import { makeStyles, typography } from '@/theme';
@@ -9,13 +10,14 @@ type Props<T extends string> = {
   options: { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
+  showLabel?: boolean;
 };
 
-export function SettingSelector<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function SettingSelector<T extends string>({ label, options, value, onChange, showLabel = true }: Props<T>) {
   const styles = useStyles();
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label.toUpperCase()}</Text>
+      {showLabel && <Text style={styles.label}>{label.toUpperCase()}</Text>}
       <View style={styles.track} accessibilityRole="radiogroup" accessibilityLabel={label}>
         {options.map((o) => {
           const active = value === o.value;

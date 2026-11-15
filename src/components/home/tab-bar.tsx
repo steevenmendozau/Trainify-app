@@ -1,5 +1,6 @@
-// Barra de navegación flotante (Figma 210:458): píldora 335 px, fondo Neutral/800, radio 66,
-// borde superior 12 % blanco, botón central "+" rojo 50×38. Íconos activos en blanco, inactivos en gris.
+// Barra de navegación flotante (Figma 210:458): píldora 335 px, radio 66, botón central "+" rojo 50×38.
+// Íconos activos en blanco, inactivos en gris. Fondo más claro que en Figma (Neutral/800), borde
+// completo y sombra: en modo oscuro la barra se confundía con el fondo.
 import { Image } from 'expo-image';
 import type Tabs from 'expo-router/js-tabs';
 import type { ComponentProps } from 'react';
@@ -68,10 +69,15 @@ const useStyles = makeStyles((colors) => ({
   bar: {
     width: '100%',
     maxWidth: 335,
-    backgroundColor: colors.neutral800,
+    backgroundColor: colors.tabBar,
     borderRadius: 66,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSocial,
+    borderWidth: 1,
+    borderColor: colors.tabBarBorder,
+    shadowColor: '#000000',
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 12,
     paddingTop: 17,
     paddingBottom: 16,
     paddingHorizontal: 24,

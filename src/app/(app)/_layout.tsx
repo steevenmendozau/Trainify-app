@@ -18,6 +18,7 @@ export default function AppLayout() {
       {/* Entrenamiento a pantalla completa: sin gesto de volver para no salir sin querer */}
       <Stack.Screen name="session/[playlistId]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="summary/[sessionId]" options={{ gestureEnabled: false }} />
+      <Stack.Screen name="share/[sessionId]" />
     </Stack>
   );
 }

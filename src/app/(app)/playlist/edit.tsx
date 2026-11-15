@@ -24,12 +24,14 @@ import { Button } from '@/components/ui/button';
 import { ScreenTitle } from '@/components/ui/screen-title';
 import { subscribe } from '@/lib/exercise-picker';
 import { confirm, notify } from '@/lib/notify';
+import { pickImage } from '@/lib/pick-image';
 import { useAuth } from '@/providers/auth-provider';
 import {
   firstError,
   hasErrors,
   needsRemoveConfirmation,
   playlistEditorService,
+  validateCover,
   validateDraft,
   type DraftBlock,
   type DraftErrors,
@@ -49,7 +51,7 @@ export default function PlaylistEditorScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { session } = useAuth();
-  // Solo hace falta al editar (loadForEdit); una rutina nueva se guarda con la sesión del servidor
+  // Para cargar la rutina a editar y para subir la portada a la carpeta del usuario
   const userId = session?.user.id;
   const editor = usePlaylistDraft();
   const { draft, dirty } = editor;
@@ -58,6 +60,7 @@ export default function PlaylistEditorScreen() {
   const [saving, setSaving] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [nameTouched, setNameTouched] = useState(false);
+  const [coverError, setCoverError] = useState<string | undefined>();
   // Tras guardar se sale sin preguntar (el aviso de éxito navega antes de que se vuelva a renderizar)
   const allowLeave = useRef(false);
 
@@ -125,15 +128,38 @@ export default function PlaylistEditorScreen() {
   // El banco en modo selección devuelve lo elegido por el canal exercise-picker (ver efecto de arriba)
   const onAddExercise = () => router.push({ pathname: '/exercises', params: { mode: 'pick' } });
 
+  // Portada 4:3, la proporción de las tarjetas de "Exclusivo para ti"
+  const onPickCover = async () => {
+    try {
+      const picked = await pickImage([4, 3]);
+      if (!picked) return;
+      const error = validateCover(picked);
+      setCoverError(error);
+      if (!error) editor.setMeta({ coverFile: picked });
+    } catch (err) {
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
+    }
+  };
+
+  const onRemoveCover = () => {
+    setCoverError(undefined);
+    editor.setMeta({ coverUrl: null, coverFile: null });
+  };
+
+  // Sin portada propia, las tarjetas usan la foto del primer ejercicio: se muestra atenuada como referencia
+  const firstExercise = draft.blocks.find((b) => b.kind === 'EXERCISE');
+  const fallbackCover = firstExercise?.kind === 'EXERCISE' ? firstExercise.exercise.thumbnail_url : null;
+
   const onSave = async () => {
     setSubmitted(true);
     if (hasErrors(errors)) {
       notify(t.editor.reviewTitle, firstError(errors) ?? t.editor.incomplete);
       return;
     }
+    if (!userId) return;
     setSaving(true);
     try {
-      const savedId = await playlistEditorService.savePlaylist(draft);
+      const savedId = await playlistEditorService.savePlaylist(draft, userId);
       allowLeave.current = true;
       notify(draft.id ? t.editor.saved : t.editor.created, t.editor.inLibrary(draft.name.trim()), () =>
         router.replace(`/playlist/${savedId}`),
@@ -203,6 +229,13 @@ export default function PlaylistEditorScreen() {
             description={draft.description}
             visibility={draft.visibility}
             errors={visibleErrors}
+            cover={{
+              uri: draft.coverFile?.uri ?? draft.coverUrl,
+              fallbackUri: fallbackCover,
+              error: coverError,
+              onPick: onPickCover,
+              onRemove: onRemoveCover,
+            }}
             onChange={(patch) => {
               if (patch.name !== undefined) setNameTouched(true);
               editor.setMeta(patch);

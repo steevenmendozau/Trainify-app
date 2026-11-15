@@ -1,16 +1,20 @@
-// Biblioteca (RF-07, RF-19) — Figma 77:2564. Tres pestañas: Guardadas, Creadas y Recientes.
+// Biblioteca (RF-07, RF-19) — Figma 77:2564. Dos apartados: Rutinas (Guardadas, Creadas y Recientes)
+// y Ejercicios (los ejercicios propios que creó el usuario).
 // Mismo fondo y márgenes que el Home; se recarga cada vez que se vuelve a la pestaña.
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ExerciseCard } from '@/components/exercise/exercise-card';
 import { TAB_BAR_HEIGHT } from '@/components/home/tab-bar';
 import { LibraryEmpty } from '@/components/library/library-empty';
 import { LibraryRow } from '@/components/library/library-row';
 import { LibraryTabs } from '@/components/library/library-tabs';
 import { Button } from '@/components/ui/button';
+import { SettingSelector } from '@/components/ui/setting-selector';
+import { exerciseService, type ExercisePage } from '@/services/exercise.service';
 import { useAuth } from '@/providers/auth-provider';
 import { libraryService, libraryTabs, type LibraryData, type LibraryTab } from '@/services/library.service';
 import { spacing, typography } from '@/theme/tokens';
@@ -32,7 +36,10 @@ export default function LibraryScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
+  const { width } = useWindowDimensions();
+  const [section, setSection] = useState<'routines' | 'exercises'>('routines');
   const [tab, setTab] = useState<LibraryTab>('saved');
+  const [exercises, setExercises] = useState<ExercisePage | null>(null);
   const [data, setData] = useState<LibraryData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -41,7 +48,13 @@ export default function LibraryScreen() {
     if (!profile) return;
     try {
       setError(null);
-      setData(await libraryService.load(profile.user_id));
+      const [library, mine] = await Promise.all([
+        libraryService.load(profile.user_id),
+        // Solo ejercicios propios: los personalizados de otras cuentas no son visibles por RLS
+        exerciseService.searchExercises({ onlyCustom: true }),
+      ]);
+      setData(library);
+      setExercises(mine);
     } catch (err) {
       setError(err instanceof Error ? err.message : strings().library.loadError);
     }
@@ -81,35 +94,84 @@ export default function LibraryScreen() {
           <Text style={styles.title} accessibilityRole="header">
             {t.library.title}
           </Text>
-          <Text style={styles.subtitle}>{t.library.subtitle}</Text>
+          <Text style={styles.subtitle}>
+            {section === 'routines' ? t.library.subtitle : t.library.exercisesSubtitle}
+          </Text>
         </View>
 
-        <LibraryTabs tabs={libraryTabs()} active={tab} counts={counts ?? undefined} onChange={setTab} />
+        <View style={styles.sections}>
+          <SettingSelector
+            label={t.library.sectionsLabel}
+            showLabel={false}
+            value={section}
+            onChange={setSection}
+            options={(['routines', 'exercises'] as const).map((v) => ({ value: v, label: t.library.sections[v] }))}
+          />
+        </View>
 
-        {!data && !error && <ActivityIndicator color={colors.primary500} style={styles.loader} />}
-        {error && (
-          <View style={styles.error}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Button title={t.common.retry} variant="ghost" onPress={load} />
-          </View>
-        )}
-
-        {data &&
-          (items.length === 0 ? (
+        {section === 'exercises' &&
+          exercises &&
+          (exercises.items.length === 0 ? (
             <LibraryEmpty
-                icon={EMPTY[tab].icon}
-                title={t.library.empty[tab][0]}
-                body={t.library.empty[tab][1]}
-                action={t.library[EMPTY[tab].action]}
-                onAction={EMPTY[tab].onAction}
-              />
+              icon={require('@/assets/figma/icon-dumbbell.svg')}
+              title={t.library.noExercises[0]}
+              body={t.library.noExercises[1]}
+              action={t.library.createExercise}
+              onAction={() => router.push('/exercises/new')}
+            />
           ) : (
-            <View style={styles.list}>
-              {items.map((item) => (
-                <LibraryRow key={item.id} item={item} onPress={() => router.push(`/playlist/${item.id}`)} />
-              ))}
+            <View style={styles.exercises}>
+              <View style={styles.grid}>
+                {exercises.items.map((e) => (
+                  <ExerciseCard
+                    key={e.id}
+                    exercise={e}
+                    width={Math.floor((width - spacing.screenX * 2 - 16) / 2)}
+                    onPress={() => router.push(`/exercises/${e.id}`)}
+                  />
+                ))}
+              </View>
+              <Button title={t.library.createExercise} onPress={() => router.push('/exercises/new')} />
+              {exercises.hasMore && (
+                <Button
+                  title={t.library.seeAllExercises}
+                  variant="ghost"
+                  onPress={() => router.push({ pathname: '/exercises', params: { mine: '1' } })}
+                />
+              )}
             </View>
           ))}
+
+        {section === 'routines' && (
+          <>
+            <LibraryTabs tabs={libraryTabs()} active={tab} counts={counts ?? undefined} onChange={setTab} />
+
+            {!data && !error && <ActivityIndicator color={colors.primary500} style={styles.loader} />}
+            {error && (
+              <View style={styles.error}>
+                <Text style={styles.errorText}>{error}</Text>
+                <Button title={t.common.retry} variant="ghost" onPress={load} />
+              </View>
+            )}
+
+            {data &&
+              (items.length === 0 ? (
+                <LibraryEmpty
+                  icon={EMPTY[tab].icon}
+                  title={t.library.empty[tab][0]}
+                  body={t.library.empty[tab][1]}
+                  action={t.library[EMPTY[tab].action]}
+                  onAction={EMPTY[tab].onAction}
+                />
+              ) : (
+                <View style={styles.list}>
+                  {items.map((item) => (
+                    <LibraryRow key={item.id} item={item} onPress={() => router.push(`/playlist/${item.id}`)} />
+                  ))}
+                </View>
+              ))}
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -125,4 +187,7 @@ const useStyles = makeStyles((colors) => ({
   error: { margin: spacing.screenX, marginTop: 60, gap: 16, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },
   list: { marginTop: 24, gap: 20 },
+  sections: { paddingHorizontal: spacing.screenX, marginBottom: 16 },
+  exercises: { paddingHorizontal: spacing.screenX, gap: 16, marginTop: 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
 }));

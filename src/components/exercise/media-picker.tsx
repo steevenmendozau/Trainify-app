@@ -1,6 +1,8 @@
-// Imagen opcional del ejercicio propio (RF-06): caja para elegir y, con imagen, preview + "Quitar".
+// Demostración opcional del ejercicio propio (RF-06): caja para elegir y, con algo elegido, vista
+// previa + "Cambiar"/"Quitar". La pantalla decide qué se elige (foto, secuencia o video) y pasa su preview.
 // "Quitar" va como hermano del área pulsable (en web un botón no puede contener otro botón).
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { radii, typography } from '@/theme/tokens';
@@ -9,6 +11,13 @@ import { useI18n } from '@/i18n';
 
 type Props = {
   uri: string | null;
+  /** Contenido de la caja cuando hay algo elegido (p. ej. la secuencia o el video en reproducción) */
+  preview?: ReactNode;
+  /** Texto sobre la vista previa, como "4 fotos" */
+  badge?: string;
+  hint?: string;
+  /** Texto de la caja vacía */
+  addLabel?: string;
   loading?: boolean;
   error?: string;
   onPick: () => void;
@@ -17,7 +26,7 @@ type Props = {
 
 const SIZE = 132;
 
-export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: Props) {
+export function MediaPicker({ uri, preview, badge, hint, addLabel, loading = false, error, onPick, onRemove }: Props) {
   const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
@@ -34,13 +43,20 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
             {loading ? (
               <ActivityIndicator color={colors.primary500} />
             ) : uri ? (
-              <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <>
+                {preview ?? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />}
+                {!!badge && (
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>{badge}</Text>
+                  </View>
+                )}
+              </>
             ) : (
               <>
                 <View style={styles.plus}>
                   <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.plusIcon} />
                 </View>
-                <Text style={styles.boxText}>{t.exercises.addImage}</Text>
+                <Text style={styles.boxText}>{addLabel ?? t.exercises.addImage}</Text>
               </>
             )}
           </Pressable>
@@ -48,7 +64,7 @@ export function MediaPicker({ uri, loading = false, error, onPick, onRemove }: P
 
         <View style={styles.side}>
           <Text style={styles.hint}>
-            {t.exercises.imageHint}
+            {hint ?? t.exercises.imageHint}
           </Text>
           {!!uri && !loading && (
             <View style={styles.actions}>
@@ -95,6 +111,16 @@ const useStyles = makeStyles((colors) => ({
   },
   plusIcon: { width: 14, height: 14 },
   boxText: { ...typography.bodySmMedium, color: colors.neutral400 },
+  badge: {
+    position: 'absolute',
+    bottom: 8,
+    left: 8,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 99,
+    backgroundColor: 'rgba(5,5,5,0.7)',
+  },
+  badgeText: { ...typography.bodySmMedium, fontSize: 12, color: colors.onMedia },
   side: { flex: 1, gap: 12 },
   hint: { ...typography.bodySmRegular, color: colors.neutral500 },
   actions: { flexDirection: 'row', gap: 20 },

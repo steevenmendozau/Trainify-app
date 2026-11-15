@@ -10,6 +10,7 @@ import { Avatar } from '@/components/home/avatar';
 import { EmptyRoutineCard } from '@/components/home/empty-routine-card';
 import { PlaylistCard } from '@/components/home/playlist-card';
 import { PlaylistRow } from '@/components/home/playlist-row';
+import { RecommendationsBlock } from '@/components/home/recommendations-block';
 import { RoutineCard } from '@/components/home/routine-card';
 import { SectionHeader } from '@/components/home/section-header';
 import { StreakPill } from '@/components/home/streak-pill';
@@ -112,6 +113,7 @@ export default function HomeScreen() {
 
             {data.forYou.length > 0 && (
               <Section title={t.home.forYou} action={t.home.seeCategories} onAction={comingSoon}>
+                <RecommendationsBlock insights={data.insights} />
                 <Carousel gap={14}>
                   {data.forYou.map((p) => (
                     <PlaylistCard
@@ -119,7 +121,6 @@ export default function HomeScreen() {
                       variant="wide"
                       playlist={p}
                       owner={data.owners[p.owner_id!]}
-                      reason={p.reason}
                       onPress={() => openPlaylist(p.id)}
                     />
                   ))}

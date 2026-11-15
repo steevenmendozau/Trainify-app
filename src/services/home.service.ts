@@ -2,7 +2,8 @@
 //   Tus Rutinas      → playlists propias, con progreso si hay una sesión en curso
 //   <Categoría>      → playlists públicas del primer objetivo del usuario que tenga contenido
 //   Exclusivo para ti → recommend_playlists: perfil + historial (músculos descansados, rutinas que le
-//                       gustaron, esfuerzo de las últimas sesiones), con el motivo de cada una
+//                       gustaron, esfuerzo de las últimas sesiones). Los motivos no van en cada tarjeta:
+//                       se agrupan en un bloque de recomendaciones arriba del carrusel (insights)
 //   De la comunidad  → playlists públicas recientes (reemplaza "De quien sigues": seguir usuarios es v2)
 import { goalCategoryLabel, muscleLabel } from '@/lib/labels';
 import {
@@ -26,7 +27,9 @@ export type HomeData = {
   streak: number;
   routines: MyRoutine[];
   category: { goal: string; label: string; items: PlaylistCardData[] } | null;
-  forYou: (PlaylistCardData & { reason: string })[];
+  forYou: PlaylistCardData[];
+  /** Resumen de los motivos de "Exclusivo para ti" */
+  insights: { muscles: string[]; notes: string[] };
   community: PlaylistCardData[];
   owners: Record<string, PublicProfile>;
 };
@@ -47,6 +50,14 @@ export function recommendationReason({ reason_kind, reason_ref }: Pick<Recommend
     default:
       return strings().home.reasons.profile;
   }
+}
+
+// Músculos sin entrenar esta semana como etiquetas; el resto de motivos, sin repetir y como mucho dos
+function summarizeReasons(items: RecommendedPlaylist[]): HomeData['insights'] {
+  const rested = items.filter((p) => p.reason_kind === 'RESTED' && p.reason_ref);
+  const muscles = [...new Set(rested.map((p) => muscleLabel(p.reason_ref!)))];
+  const notes = [...new Set(items.filter((p) => p.reason_kind !== 'RESTED').map(recommendationReason))].slice(0, 2);
+  return { muscles, notes };
 }
 
 async function loadCategory(profile: UserProfile) {
@@ -77,7 +88,8 @@ export const homeService = {
       streak,
       routines,
       category,
-      forYou: forYou.map((p) => ({ ...p, reason: recommendationReason(p) })),
+      forYou,
+      insights: summarizeReasons(forYou),
       community,
       owners: Object.fromEntries(owners.map((o) => [o.user_id, o])),
     };

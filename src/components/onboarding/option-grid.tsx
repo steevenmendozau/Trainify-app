@@ -33,6 +33,7 @@ export function OptionGrid<T extends string | number>({ options, isSelected, onT
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
-  list: { flexDirection: 'column' },
+  // nowrap: en web, una columna con wrap ajusta cada tarjeta al ancho de su texto en vez de estirarla
+  list: { flexDirection: 'column', flexWrap: 'nowrap' },
   half: { width: '48.5%' },
 });

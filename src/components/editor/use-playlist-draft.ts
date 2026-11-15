@@ -16,7 +16,7 @@ import {
   type SpecialKind,
 } from '@/services/playlist-editor.service';
 
-type Meta = Partial<Pick<PlaylistDraft, 'name' | 'description' | 'visibility'>>;
+type Meta = Partial<Pick<PlaylistDraft, 'name' | 'description' | 'visibility' | 'coverUrl' | 'coverFile'>>;
 export type BlockPatch = Partial<Omit<DraftExercise, 'key' | 'id' | 'kind' | 'exercise'>> &
   Partial<Pick<DraftSpecial, 'notes'>>;
 

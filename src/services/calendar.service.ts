@@ -2,6 +2,7 @@
 // Las fechas viajan como texto YYYY-MM-DD en la hora local del dispositivo: así un entrenamiento
 // de las 11 de la noche no se corre al día siguiente al pasar a UTC.
 import { calendarRepository, type CalendarRow } from '@/repositories/calendar.repository';
+import { feelingForRpe, formatVolume, type FeelingKey } from '@/services/session.service';
 import { unwrap } from '@/lib/unwrap';
 import { currentLocale, strings } from '@/i18n';
 
@@ -28,6 +29,20 @@ export type CalendarEntry = {
 
 /** Entradas agrupadas por día (YYYY-MM-DD). */
 export type CalendarDays = Record<string, CalendarEntry[]>;
+
+/** Resultado de una sesión completada, para "Cómo te fue" al tocar un día. */
+export type SessionResult = {
+  sessionId: string;
+  playlistName: string;
+  minutes: number;
+  sets: number;
+  volume: string;
+  /** null si la sesión se cerró sin valorar */
+  feeling: FeelingKey | null;
+};
+
+/** Resultados agrupados por día (YYYY-MM-DD, hora local). */
+export type DayResults = Record<string, SessionResult[]>;
 
 export type RoutineOption = {
   id: string;
@@ -134,6 +149,26 @@ export const calendarService = {
       });
     }
     return days;
+  },
+
+  /** Sesiones completadas entre from y to (ambos incluidos), agrupadas por el día local en que empezaron. */
+  async results(from: Date, to: Date): Promise<DayResults> {
+    const rows =
+      unwrap(await calendarRepository.completedSessions(from.toISOString(), addDays(to, 1).toISOString()), 'agenda') ?? [];
+    const results: DayResults = {};
+    for (const r of rows) {
+      const logs = r.session_set_logs ?? [];
+      const volume = logs.reduce((sum, l) => sum + (l.weight_kg ?? 0) * (l.reps_done ?? 0), 0);
+      (results[toISODate(new Date(r.started_at))] ??= []).push({
+        sessionId: r.id,
+        playlistName: r.playlist_name ?? strings().session.workout,
+        minutes: Math.max(1, Math.round((r.total_duration_sec ?? 0) / 60)),
+        sets: logs.length,
+        volume: formatVolume(volume),
+        feeling: r.rpe != null ? feelingForRpe(r.rpe) : null,
+      });
+    }
+    return results;
   },
 
   /** Rutinas propias y guardadas para el selector de "Asignar rutina". */

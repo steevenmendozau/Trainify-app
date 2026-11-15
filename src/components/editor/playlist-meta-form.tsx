@@ -1,8 +1,9 @@
-// Cabecera del editor de rutinas (RF-07): nombre, descripción y visibilidad privada/pública.
+// Cabecera del editor de rutinas (RF-07): portada, nombre, descripción y visibilidad privada/pública.
 // Usa TextField y OptionCard del sistema; los errores llegan ya traducidos desde validateDraft.
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { CoverPicker } from '@/components/editor/cover-picker';
 import { OptionCard } from '@/components/ui/option-card';
 import { TextField } from '@/components/ui/text-field';
 import type { PlaylistDraft, Visibility } from '@/services/playlist-editor.service';
@@ -15,10 +16,11 @@ type Meta = Pick<PlaylistDraft, 'name' | 'description' | 'visibility'>;
 type Props = Meta & {
   errors?: { name?: string; description?: string };
   onChange: (patch: Partial<Meta>) => void;
+  cover: { uri: string | null; fallbackUri?: string | null; error?: string; onPick: () => void; onRemove: () => void };
 };
 
 
-export function PlaylistMetaForm({ name, description, visibility, errors, onChange }: Props) {
+export function PlaylistMetaForm({ name, description, visibility, errors, onChange, cover }: Props) {
   const { t } = useI18n();
   const visibilityOptions: { value: Visibility; label: string; description: string }[] = [
     { value: 'PRIVATE', label: t.editor.private, description: t.editor.privateHint },
@@ -27,6 +29,10 @@ export function PlaylistMetaForm({ name, description, visibility, errors, onChan
   const styles = useStyles();
   return (
     <View style={styles.container}>
+      <Field label={t.editor.cover}>
+        <CoverPicker {...cover} />
+      </Field>
+
       <Field label={t.editor.name}>
         <TextField
           value={name}
