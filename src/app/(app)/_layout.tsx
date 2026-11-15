@@ -14,6 +14,7 @@ export default function AppLayout() {
       <Stack.Screen name="exercises/[id]" />
       <Stack.Screen name="exercises/new" />
       <Stack.Screen name="agenda/assign" />
+      <Stack.Screen name="progress" />
       {/* Entrenamiento a pantalla completa: sin gesto de volver para no salir sin querer */}
       <Stack.Screen name="session/[playlistId]" options={{ gestureEnabled: false }} />
       <Stack.Screen name="summary/[sessionId]" options={{ gestureEnabled: false }} />

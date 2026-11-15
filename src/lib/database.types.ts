@@ -587,6 +587,7 @@ export type Database = {
           saves: number
         }[]
       }
+      get_progress: { Args: { p_tz?: string }; Returns: Json }
       get_previous_sets: {
         Args: { p_exercise_id: string }
         Returns: {
