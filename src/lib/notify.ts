@@ -2,6 +2,7 @@
 // (<DialogHost />). Alert.alert de React Native no hace nada en react-native-web, y window.confirm
 // no es confiable: algunos navegadores y vistas embebidas lo bloquean y devuelve false sin mostrarse.
 import { Alert, Platform } from 'react-native';
+import { strings } from '@/i18n';
 
 type ConfirmOptions = {
   confirmText?: string;
@@ -39,21 +40,21 @@ export function notify(title: string, message: string, onClose?: () => void) {
       title,
       message,
       kind: 'alert',
-      confirmText: 'Entendido',
+      confirmText: strings().common.ok,
       cancelText: '',
       destructive: false,
       resolve: () => onClose?.(),
     });
     return;
   }
-  Alert.alert(title, message, [{ text: 'Entendido', onPress: onClose }]);
+  Alert.alert(title, message, [{ text: strings().common.ok, onPress: onClose }]);
 }
 
 /** Pregunta con dos botones. Resuelve true si el usuario confirma. */
 export function confirm(
   title: string,
   message: string,
-  { confirmText = 'Aceptar', cancelText = 'Cancelar', destructive = false }: ConfirmOptions = {},
+  { confirmText = strings().common.accept, cancelText = strings().common.cancel, destructive = false }: ConfirmOptions = {},
 ): Promise<boolean> {
   if (Platform.OS === 'web') {
     const show = showWebDialog;

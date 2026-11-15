@@ -4,6 +4,8 @@
 import { playlistRepository } from '@/repositories/playlist.repository';
 import { sessionRepository, type SessionSummary } from '@/repositories/session.repository';
 import type { PlaylistBlock } from '@/services/playlist-detail.service';
+import { unwrap } from '@/lib/unwrap';
+import { localizeBlocks, strings } from '@/i18n';
 
 export type PlannedSet = {
   setNumber: number;
@@ -50,23 +52,21 @@ export type ActiveSession = {
 // Valoración de esfuerzo percibido al terminar (RF-25)
 export const RPE_NOTE_MAX = 280;
 
-const RPE_LABELS: [number, string][] = [
-  [2, 'Muy fácil'],
-  [4, 'Fácil'],
-  [6, 'Moderado'],
-  [8, 'Difícil'],
-  [9, 'Muy difícil'],
-  [10, 'Esfuerzo máximo'],
-];
+// Límite superior de cada etiqueta de esfuerzo (t.session.rpeLabels, en el mismo orden)
+const RPE_LIMITS = [2, 4, 6, 8, 9, 10];
 
-export const rpeLabel = (rpe: number) => RPE_LABELS.find(([max]) => rpe <= max)?.[1] ?? '';
+export const rpeLabel = (rpe: number) => {
+  const i = RPE_LIMITS.findIndex((max) => rpe <= max);
+  return i < 0 ? '' : strings().session.rpeLabels[i]!;
+};
 
 export type SessionFeedback = { rpe: number; note: string };
 
-const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
-  if (error) throw new Error(`No se pudo ${what}.`);
-  return data as T;
-};
+/** Motivo de suggest_load (reason_code) → frase en el idioma activo */
+function suggestionReason(code: string) {
+  const r = strings().session.suggestionReasons;
+  return code === 'MISSED_REPS' ? r.DECREASE_REPS : code === 'HIGH_RPE' ? r.DECREASE_RPE : r.INCREASE;
+}
 
 // Si la sugerencia falla la sesión arranca igual, solo que sin ella
 async function loadSuggestion(exerciseId: string): Promise<LoadSuggestion | null> {
@@ -79,11 +79,17 @@ async function loadSuggestion(exerciseId: string): Promise<LoadSuggestion | null
       action: row.action,
       current: Number(row.last_weight_kg),
       suggested: Number(row.suggested_weight_kg),
-      reason: row.reason,
+      reason: suggestionReason(row.reason_code),
     };
   }
   if (row.suggested_reps != null && row.last_reps != null) {
-    return { kind: 'reps', action: row.action, current: row.last_reps, suggested: row.suggested_reps, reason: row.reason };
+    return {
+      kind: 'reps',
+      action: row.action,
+      current: row.last_reps,
+      suggested: row.suggested_reps,
+      reason: suggestionReason(row.reason_code),
+    };
   }
   return null;
 }
@@ -91,18 +97,18 @@ async function loadSuggestion(exerciseId: string): Promise<LoadSuggestion | null
 export const sessionService = {
   /** Retoma la sesión en curso de la playlist o crea una nueva (CU-10). */
   async startOrResume(playlistId: string): Promise<ActiveSession> {
-    const summary = unwrap(await playlistRepository.getSummary(playlistId), 'cargar la rutina');
-    if (!summary) throw new Error('Esta rutina no existe o es privada.');
+    const summary = unwrap(await playlistRepository.getSummary(playlistId), 'playlist');
+    if (!summary) throw new Error(strings().session.errors.notFound);
 
-    const existing = unwrap(await sessionRepository.findInProgress(playlistId), 'buscar tu sesión');
+    const existing = unwrap(await sessionRepository.findInProgress(playlistId), 'findSession');
     const sessionId =
       existing?.id ??
-      unwrap(await sessionRepository.start(playlistId, globalThis.crypto.randomUUID()), 'empezar la sesión');
+      unwrap(await sessionRepository.start(playlistId, globalThis.crypto.randomUUID()), 'startSession');
 
     const [blocks, logs, rests] = await Promise.all([
-      playlistRepository.getItems(playlistId).then((r) => unwrap(r, 'cargar los ejercicios') ?? []),
-      sessionRepository.getLogs(sessionId).then((r) => unwrap(r, 'cargar tu progreso') ?? []),
-      sessionRepository.adaptiveRest(playlistId).then((r) => unwrap(r, 'calcular el descanso') ?? []),
+      playlistRepository.getItems(playlistId).then((r) => localizeBlocks(unwrap(r, 'exercises') ?? [])),
+      sessionRepository.getLogs(sessionId).then((r) => unwrap(r, 'progress') ?? []),
+      sessionRepository.adaptiveRest(playlistId).then((r) => unwrap(r, 'rest') ?? []),
     ]);
 
     const exerciseBlocks = blocks.filter((b): b is PlaylistBlock & { exercise: NonNullable<PlaylistBlock['exercise']> } =>
@@ -113,7 +119,7 @@ export const sessionService = {
     const exerciseIds = [...new Set(exerciseBlocks.map((b) => b.exercise.id))];
     const [previousRows, suggestions] = await Promise.all([
       Promise.all(
-        exerciseIds.map(async (id) => unwrap(await sessionRepository.previousSets(id), 'cargar tu historial') ?? []),
+        exerciseIds.map(async (id) => unwrap(await sessionRepository.previousSets(id), 'history') ?? []),
       ),
       Promise.all(exerciseIds.map(loadSuggestion)),
     ]);
@@ -148,8 +154,8 @@ export const sessionService = {
       };
     });
 
-    if (exercises.length === 0) throw new Error('Esta rutina no tiene ejercicios.');
-    return { sessionId, playlistId, playlistName: summary.name ?? 'Entrenamiento', exercises };
+    if (exercises.length === 0) throw new Error(strings().session.errors.empty);
+    return { sessionId, playlistId, playlistName: summary.name ?? strings().session.workout, exercises };
   },
 
   /** Marca una serie como hecha con el peso y las repeticiones finales (RF-21). */
@@ -163,12 +169,12 @@ export const sessionService = {
       reps_done: set.reps,
       duration_sec: set.durationSec,
     });
-    if (error) throw new Error('No se pudo guardar la serie.');
+    if (error) throw new Error(strings().session.errors.saveSet);
   },
 
   async undoSet(sessionId: string, exercise: SessionExercise, set: PlannedSet) {
     const { error } = await sessionRepository.deleteSet(sessionId, exercise.itemId, set.setNumber);
-    if (error) throw new Error('No se pudo deshacer la serie.');
+    if (error) throw new Error(strings().session.errors.undoSet);
   },
 
   /** Descanso real entre dos series; se ignoran los tiempos absurdos (RF-22). */
@@ -180,15 +186,15 @@ export const sessionService = {
   /** Cierra la sesión. Sin feedback (el usuario omitió la valoración) igual queda completada (CU-11 FA-1). */
   async finish(sessionId: string, status: 'COMPLETED' | 'ABANDONED' = 'COMPLETED', feedback?: SessionFeedback) {
     if (feedback && (!Number.isInteger(feedback.rpe) || feedback.rpe < 1 || feedback.rpe > 10)) {
-      throw new Error('Elige un número del 1 al 10.');
+      throw new Error(strings().session.errors.rpeRange);
     }
     const note = feedback?.note.trim().slice(0, RPE_NOTE_MAX) || null;
     const { error } = await sessionRepository.finish(sessionId, status, feedback?.rpe ?? null, note);
-    if (error) throw new Error('No se pudo cerrar la sesión.');
+    if (error) throw new Error(strings().session.errors.finish);
   },
 
   async summary(sessionId: string): Promise<SessionSummary> {
-    const rows = unwrap(await sessionRepository.summary(sessionId), 'cargar el resumen') ?? [];
+    const rows = unwrap(await sessionRepository.summary(sessionId), 'summary') ?? [];
     return rows[0] ?? { duration_sec: 0, total_sets: 0, volume_kg: 0, records: [] };
   },
 };

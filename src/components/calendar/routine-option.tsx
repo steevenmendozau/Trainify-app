@@ -5,8 +5,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { RoutineOption } from '@/services/calendar.service';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export function RoutineOptionRow({ routine, selected, onPress }: { routine: RoutineOption; selected: boolean; onPress: () => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -28,7 +30,7 @@ export function RoutineOptionRow({ routine, selected, onPress }: { routine: Rout
           {routine.name}
         </Text>
         <Text style={[styles.meta, selected && styles.metaActive]} numberOfLines={1}>
-          {routine.estMinutes} min · {routine.exerciseCount} ejercicios · {routine.mine ? 'Creada por ti' : 'Guardada'}
+          {t.agenda.routineMeta(routine.estMinutes, routine.exerciseCount)} · {routine.mine ? t.agenda.createdByYou : t.agenda.saved}
         </Text>
       </View>
       <View style={[styles.box, selected && styles.boxActive]}>

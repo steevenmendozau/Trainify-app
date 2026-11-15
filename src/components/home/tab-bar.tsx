@@ -6,21 +6,23 @@ import type { ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const ICONS: Record<string, { source: number; width: number; height: number; label: string }> = {
-  home: { source: require('@/assets/figma/tab-home.svg'), width: 24, height: 24, label: 'Inicio' },
-  library: { source: require('@/assets/figma/tab-library.svg'), width: 20.4, height: 20.4, label: 'Biblioteca' },
-  create: { source: require('@/assets/figma/tab-plus.svg'), width: 24, height: 24, label: 'Crear rutina' },
-  agenda: { source: require('@/assets/figma/tab-calendar.svg'), width: 20, height: 20.25, label: 'Agenda' },
-  profile: { source: require('@/assets/figma/tab-profile.svg'), width: 15.5, height: 18.5, label: 'Perfil' },
+const ICONS: Record<string, { source: number; width: number; height: number }> = {
+  home: { source: require('@/assets/figma/tab-home.svg'), width: 24, height: 24 },
+  library: { source: require('@/assets/figma/tab-library.svg'), width: 20.4, height: 20.4 },
+  create: { source: require('@/assets/figma/tab-plus.svg'), width: 24, height: 24 },
+  agenda: { source: require('@/assets/figma/tab-calendar.svg'), width: 20, height: 20.25 },
+  profile: { source: require('@/assets/figma/tab-profile.svg'), width: 15.5, height: 18.5 },
 };
 
 export const TAB_BAR_HEIGHT = 71;
 
 export function TabBar({ state, navigation }: TabBarProps) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -42,7 +44,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
             <Pressable
               key={route.key}
               accessibilityRole="tab"
-              accessibilityLabel={icon.label}
+              accessibilityLabel={t.tabs[route.name as keyof typeof t.tabs]}
               accessibilityState={{ selected: focused }}
               onPress={onPress}
               hitSlop={8}

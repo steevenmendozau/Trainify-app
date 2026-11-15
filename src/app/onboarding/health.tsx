@@ -7,12 +7,14 @@ import { Text, View } from 'react-native';
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { OptionGrid } from '@/components/onboarding/option-grid';
 import { useOnboarding } from '@/providers/onboarding-provider';
-import { CONDITION_OPTIONS, INJURY_OPTIONS, type Condition, type Injury } from '@/services/profile.service';
+import { conditionOptions, injuryOptions, type Condition, type Injury } from '@/services/profile.service';
 import { makeStyles, typography } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
 export default function HealthStep() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { answers, update } = useOnboarding();
   const { injuries, conditions } = answers.health;
@@ -23,8 +25,8 @@ export default function HealthStep() {
   return (
     <OnboardingStep
       step="health"
-      title="¿Hay algo que debamos cuidar?"
-      subtitle="Opcional. Así evitamos recomendarte rutinas que carguen una zona lesionada."
+      title={t.onboarding.healthTitle}
+      subtitle={t.onboarding.healthSubtitle}
       canContinue
       onSkip={() => {
         update({ health: { injuries: [], conditions: [] } });
@@ -32,27 +34,24 @@ export default function HealthStep() {
       }}>
       <View style={styles.sections}>
         <View style={styles.section}>
-          <Text style={styles.label}>LESIONES O MOLESTIAS</Text>
+          <Text style={styles.label}>{t.onboarding.injuries}</Text>
           <OptionGrid
-            options={INJURY_OPTIONS}
+            options={injuryOptions()}
             isSelected={(v) => injuries.includes(v)}
             onToggle={(v) => setInjuries(toggle(injuries, v))}
           />
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.label}>CONDICIONES DE SALUD</Text>
+          <Text style={styles.label}>{t.onboarding.conditions}</Text>
           <OptionGrid
-            options={CONDITION_OPTIONS}
+            options={conditionOptions()}
             isSelected={(v) => conditions.includes(v)}
             onToggle={(v) => setConditions(toggle(conditions, v))}
           />
         </View>
 
-        <Text style={styles.note}>
-          Solo tú puedes ver estos datos. Trainify no reemplaza la indicación de un médico: si tienes una condición de
-          salud, consulta antes de empezar a entrenar.
-        </Text>
+        <Text style={styles.note}>{t.onboarding.healthNote}</Text>
       </View>
     </OnboardingStep>
   );

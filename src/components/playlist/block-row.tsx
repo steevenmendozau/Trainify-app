@@ -3,25 +3,27 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MUSCLE_LABELS } from '@/lib/labels';
-import { SPECIAL_BLOCK_LABELS, blockPrescription, type PlaylistBlock } from '@/services/playlist-detail.service';
+import { muscleLabel } from '@/lib/labels';
+import { blockPrescription, specialBlockLabel, type PlaylistBlock } from '@/services/playlist-detail.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = { block: PlaylistBlock; index: number; onPress?: () => void };
 
 export function BlockRow({ block, index, onPress }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const isExercise = block.kind === 'EXERCISE' && block.exercise;
-  const title = isExercise ? block.exercise!.name : (SPECIAL_BLOCK_LABELS[block.kind] ?? block.kind);
-  const tag = isExercise ? MUSCLE_LABELS[block.exercise!.muscle_group] : block.notes;
+  const title = isExercise ? block.exercise!.name : specialBlockLabel(block.kind);
+  const tag = isExercise ? muscleLabel(block.exercise!.muscle_group) : block.notes;
   const prescription = blockPrescription(block);
 
   return (
     <Pressable
       accessibilityRole={isExercise ? 'button' : undefined}
-      accessibilityLabel={`${index > 0 ? `${index}. ` : ''}${title}, ${prescription}`}
+      accessibilityLabel={t.playlist.blockLabel(index, title, prescription)}
       disabled={!isExercise}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>

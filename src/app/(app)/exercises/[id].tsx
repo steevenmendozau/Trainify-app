@@ -17,17 +17,19 @@ import { useAuth } from '@/providers/auth-provider';
 import { exerciseService, type ExerciseDetail, type ExerciseProgress } from '@/services/exercise.service';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const MAX_CONTENT = 480;
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/exercises'));
 
 // El editor de rutinas es la Fase 4; mientras tanto el botón avisa
-const onAddToRoutine = () => notify('Próximamente', 'Podrás añadir ejercicios a tus rutinas desde el editor.');
+const onAddToRoutine = () => notify(strings().common.comingSoon, strings().exercises.addFromEditor);
 
 type Loaded<T> = { key: string; data: T | null; error: string | null };
 
 export default function ExerciseDetailScreen() {
+  const { t, lang } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -54,11 +56,11 @@ export default function ExerciseDetailScreen() {
     exerciseService
       .getExerciseById(id)
       .then((data) => !cancelled && setDetail({ key, data, error: null }))
-      .catch((err) => !cancelled && setDetail({ key, data: null, error: fail(err, 'No se pudo cargar el ejercicio.') }));
+      .catch((err) => !cancelled && setDetail({ key, data: null, error: fail(err, strings().loadErrors.exercise) }));
     exerciseService
       .getExerciseProgress(userId, id)
       .then((data) => !cancelled && setProgress({ key, data, error: null }))
-      .catch((err) => !cancelled && setProgress({ key, data: null, error: fail(err, 'No se pudo cargar tu progreso.') }));
+      .catch((err) => !cancelled && setProgress({ key, data: null, error: fail(err, strings().loadErrors.progress) }));
 
     return () => {
       cancelled = true;
@@ -74,7 +76,7 @@ export default function ExerciseDetailScreen() {
         {current?.error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{current.error}</Text>
-            <Button title="Reintentar" variant="ghost" onPress={() => setAttempt((a) => a + 1)} />
+            <Button title={t.common.retry} variant="ghost" onPress={() => setAttempt((a) => a + 1)} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -115,13 +117,13 @@ export default function ExerciseDetailScreen() {
               <View style={styles.addIcon}>
                 <Image source={require('@/assets/figma/icon-plus-sm.svg')} style={styles.addIconPlus} />
               </View>
-              <Text style={styles.addText}>Añadir a una rutina</Text>
+              <Text style={styles.addText}>{t.exercises.addToRoutine}</Text>
             </Pressable>
           </View>
 
           {/* Nombre y resumen */}
           <View style={styles.titleBlock}>
-            {exercise.isCustom && <Text style={styles.overline}>EJERCICIO PERSONALIZADO</Text>}
+            {exercise.isCustom && <Text style={styles.overline}>{t.exercises.custom}</Text>}
             <Text style={styles.title} accessibilityRole="header">
               {exercise.name}
             </Text>
@@ -138,7 +140,7 @@ export default function ExerciseDetailScreen() {
           {/* Demostración */}
           <Pressable
             accessibilityRole={canPlay ? 'button' : 'image'}
-            accessibilityLabel={canPlay ? (playing ? 'Pausar demostración' : 'Ver demostración') : `Imagen de ${exercise.name}`}
+            accessibilityLabel={canPlay ? (playing ? t.exercises.pauseDemo : t.exercises.playDemo) : t.exercises.imageOf(exercise.name)}
             disabled={!canPlay}
             onPress={() => setPlaying((p) => !p)}
             style={styles.media}>
@@ -167,21 +169,25 @@ export default function ExerciseDetailScreen() {
           {/* Últimas sesiones */}
           {!!history?.data?.sessions.length && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Últimas sesiones</Text>
+              <Text style={styles.sectionTitle}>{t.exercises.lastSessions}</Text>
               <SessionHistory sessions={history.data.sessions} />
             </View>
           )}
 
           {/* Cómo se hace (RF-04) */}
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Cómo se hace</Text>
+            <Text style={styles.sectionTitle}>{t.exercises.howTo}</Text>
+            {/* Las instrucciones del banco vienen de free-exercise-db y no están traducidas */}
+            {lang === 'es' && !exercise.isCustom && exercise.steps.length > 0 && (
+              <Text style={styles.translationNote}>{t.exercises.instructionsInEnglish}</Text>
+            )}
             <View style={styles.facts}>
-              <Fact label="Equipo" value={exercise.equipmentLabel ?? 'Sin equipo'} />
-              <Fact label="Nivel" value={exercise.difficultyLabel} />
-              {!!exercise.secondaryLabel && <Fact label="También trabaja" value={exercise.secondaryLabel} />}
+              <Fact label={t.exercises.equipmentLabel} value={exercise.equipmentLabel ?? t.exercises.noEquipment} />
+              <Fact label={t.exercises.level} value={exercise.difficultyLabel} />
+              {!!exercise.secondaryLabel && <Fact label={t.exercises.alsoWorks} value={exercise.secondaryLabel} />}
             </View>
             {exercise.steps.length === 0 ? (
-              <Text style={styles.stepText}>Este ejercicio no tiene instrucciones.</Text>
+              <Text style={styles.stepText}>{t.exercises.noInstructions}</Text>
             ) : (
               <View style={styles.steps}>
                 {exercise.steps.map((step, i) => (
@@ -202,7 +208,7 @@ export default function ExerciseDetailScreen() {
 function Fact({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
   return (
-    <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={styles.fact} accessible accessibilityLabel={strings().exercises.fact(label, value)}>
       <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue}>{value}</Text>
     </View>
@@ -284,6 +290,7 @@ const useStyles = makeStyles((colors) => ({
   steps: { gap: 14, marginTop: 4 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   stepNumber: { ...typography.bodyMdBold, color: colors.primary500, width: 18 },
+  translationNote: { ...typography.bodySmRegular, color: colors.neutral500 },
   stepText: { ...typography.bodyMdRegular, lineHeight: 21, color: colors.neutral200, flex: 1 },
   errorBox: { gap: 16, padding: spacing.screenX, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },

@@ -4,6 +4,7 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ExerciseMediaFile } from '@/services/exercise.service';
+import { strings } from '@/i18n';
 
 export type PickedImage = { uri: string; file: ExerciseMediaFile };
 
@@ -21,10 +22,10 @@ function guessMime(asset: ImagePicker.ImagePickerAsset) {
   return MIME_BY_EXTENSION[ext] ?? 'application/octet-stream';
 }
 
-/** Devuelve null si el usuario cancela. Lanza Error con mensaje en español si no hay permiso. */
+/** Devuelve null si el usuario cancela. Lanza Error con un mensaje para el usuario si no hay permiso. */
 export async function pickImage(): Promise<PickedImage | null> {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) throw new Error('Necesitamos acceso a tus fotos para elegir la imagen.');
+  if (!permission.granted) throw new Error(strings().exercises.errors.photosPermission);
 
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],

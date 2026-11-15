@@ -3,18 +3,20 @@
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 
 /** Asa ⠿: el arrastre empieza al tocarla (la fila con campos nunca arrastra). Sin onDrag, se oculta. */
 export function DragHandle({ onDrag, label }: { onDrag?: () => void; label: string }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   if (!onDrag) return <View style={styles.handleSpacer} />;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Arrastrar ${label} para reordenar`}
-      accessibilityHint="Usa los botones subir y bajar si no puedes arrastrar"
+      accessibilityLabel={t.editor.drag(label)}
+      accessibilityHint={t.editor.dragHint}
       onPressIn={onDrag}
       hitSlop={10}
       style={styles.handle}>
@@ -32,26 +34,27 @@ type ActionsProps = {
 };
 
 export function BlockActions({ label, onMoveUp, onMoveDown, onRemove }: ActionsProps) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
     <View style={styles.actions}>
       <View style={styles.moves}>
         <IconButton
           icon={require('@/assets/figma/icon-chevron.svg')}
-          label={`Subir ${label}`}
+          label={t.editor.moveUp(label)}
           onPress={onMoveUp}
           iconStyle={styles.up}
           small
         />
         <IconButton
           icon={require('@/assets/figma/icon-chevron.svg')}
-          label={`Bajar ${label}`}
+          label={t.editor.moveDown(label)}
           onPress={onMoveDown}
           iconStyle={styles.down}
           small
         />
       </View>
-      <IconButton icon={require('@/assets/figma/icon-close.svg')} label={`Quitar ${label}`} onPress={onRemove} />
+      <IconButton icon={require('@/assets/figma/icon-close.svg')} label={t.editor.removeLabel(label)} onPress={onRemove} />
     </View>
   );
 }

@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { LoadSuggestion } from '@/services/session.service';
 import { fontFamilies, makeStyles, typography } from '@/theme';
 import { radii } from '@/theme/tokens';
+import { useI18n } from '@/i18n';
 
 type Props = {
   suggestion: LoadSuggestion;
@@ -16,6 +17,7 @@ type Props = {
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
 
 export function LoadSuggestionCard({ suggestion, applied, onApply }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const delta = suggestion.suggested - suggestion.current;
   const unit = suggestion.kind === 'weight' ? 'kg' : 'reps';
@@ -24,9 +26,9 @@ export function LoadSuggestionCard({ suggestion, applied, onApply }: Props) {
   const change = `${sign}${fmt(Math.abs(delta))}`;
 
   return (
-    <View style={styles.card} accessible accessibilityLabel={`Sugerencia para hoy: ${value}. ${suggestion.reason}`}>
+    <View style={styles.card} accessible accessibilityLabel={t.session.suggestionLabel(value, suggestion.reason)}>
       <View style={styles.texts}>
-        <Text style={styles.overline}>SUGERENCIA PARA HOY</Text>
+        <Text style={styles.overline}>{t.session.suggestionTitle}</Text>
         <Text style={styles.value}>
           {value} <Text style={styles.change}>({change})</Text>
         </Text>
@@ -38,7 +40,7 @@ export function LoadSuggestionCard({ suggestion, applied, onApply }: Props) {
         disabled={applied}
         onPress={onApply}
         style={({ pressed }) => [styles.button, applied && styles.buttonApplied, pressed && styles.pressed]}>
-        <Text style={[styles.buttonText, applied && styles.buttonTextApplied]}>{applied ? 'Aplicada' : 'Aplicar'}</Text>
+        <Text style={[styles.buttonText, applied && styles.buttonTextApplied]}>{applied ? t.session.applied : t.session.apply}</Text>
       </Pressable>
     </View>
   );

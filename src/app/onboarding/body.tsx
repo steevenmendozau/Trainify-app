@@ -9,7 +9,7 @@ import { useAuth } from '@/providers/auth-provider';
 import { useOnboarding } from '@/providers/onboarding-provider';
 import {
   EMPTY_ANSWERS,
-  SEX_OPTIONS,
+  sexOptions,
   profileService,
   validateBody,
   type BodyErrors,
@@ -17,8 +17,10 @@ import {
 } from '@/services/profile.service';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export default function BodyStep() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { session, refreshProfile } = useAuth();
   const { answers, update } = useOnboarding();
@@ -40,7 +42,7 @@ export default function BodyStep() {
       await profileService.completeOnboarding(session.user.id, final);
       await refreshProfile(); // el layout raíz pasa a la app principal
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ocurrió un error.');
+      setError(err instanceof Error ? err.message : t.common.genericError);
       setSaving(false);
     }
   };
@@ -48,18 +50,18 @@ export default function BodyStep() {
   return (
     <OnboardingStep
       step="body"
-      title="Cuéntanos sobre ti"
-      subtitle="Opcional. Nos ayuda a estimar calorías y seguir tu progreso."
+      title={t.onboarding.bodyTitle}
+      subtitle={t.onboarding.bodySubtitle}
       canContinue
-      continueLabel="Empezar a entrenar"
+      continueLabel={t.onboarding.startTraining}
       loading={saving}
       error={error}
       onContinue={() => finish(answers)}
       onSkip={() => finish({ ...answers, body: EMPTY_ANSWERS.body })}>
       <View style={styles.fields}>
         <TextField
-          placeholder="Edad"
-          suffix="años"
+          placeholder={t.onboarding.age}
+          suffix={t.onboarding.years}
           keyboardType="number-pad"
           maxLength={3}
           value={body.age}
@@ -68,7 +70,7 @@ export default function BodyStep() {
         />
 
         <View style={styles.sexRow} accessibilityRole="radiogroup">
-          {SEX_OPTIONS.map((o) => {
+          {sexOptions().map((o) => {
             const active = body.sex === o.value;
             return (
               <Pressable
@@ -86,7 +88,7 @@ export default function BodyStep() {
         <View style={styles.pair}>
           <View style={styles.flex}>
             <TextField
-              placeholder="Altura"
+              placeholder={t.onboarding.height}
               suffix="cm"
               keyboardType="decimal-pad"
               maxLength={5}
@@ -97,7 +99,7 @@ export default function BodyStep() {
           </View>
           <View style={styles.flex}>
             <TextField
-              placeholder="Peso"
+              placeholder={t.onboarding.weight}
               suffix="kg"
               keyboardType="decimal-pad"
               maxLength={5}
@@ -107,7 +109,7 @@ export default function BodyStep() {
             />
           </View>
         </View>
-        <Text style={styles.privacy}>Solo tú puedes ver estos datos. Puedes cambiarlos cuando quieras en tu perfil.</Text>
+        <Text style={styles.privacy}>{t.onboarding.bodyNote}</Text>
       </View>
     </OnboardingStep>
   );

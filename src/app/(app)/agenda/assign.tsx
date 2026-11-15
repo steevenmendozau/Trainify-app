@@ -20,17 +20,19 @@ import {
   isoWeekday,
   longDay,
   toISODate,
-  UNTIL_OPTIONS,
+  untilOptions,
   validateAssign,
-  WEEKDAYS,
+  weekdays as weekdayOptions,
   type RoutineOption,
 } from '@/services/calendar.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/agenda'));
 
 export default function AssignRoutineScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -52,7 +54,7 @@ export default function AssignRoutineScreen() {
     calendarService
       .routineOptions(userId)
       .then(setRoutines)
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'No se pudieron cargar tus rutinas.'));
+      .catch((err) => setLoadError(err instanceof Error ? err.message : strings().loadErrors.routines));
   }, [userId]);
 
   const changeDate = (step: 1 | -1) => {
@@ -69,13 +71,13 @@ export default function AssignRoutineScreen() {
   const problem = validateAssign(input);
 
   const onSave = async () => {
-    if (problem) return notify('Falta algo', problem);
+    if (problem) return notify(t.agenda.missing, problem);
     setSaving(true);
     try {
       await calendarService.assign(input);
       goBack();
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
       setSaving(false);
     }
   };
@@ -84,29 +86,29 @@ export default function AssignRoutineScreen() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 120 }]}>
         <BackButton onPress={goBack} />
-        <ScreenTitle title="Asignar rutina" subtitle="Elige qué vas a entrenar y cuándo. Puedes repetirlo cada semana." />
+        <ScreenTitle title={t.agenda.assign} subtitle={t.agenda.assignSubtitle} />
 
-        <Section title="FECHA">
+        <Section title={t.agenda.date}>
           <View style={styles.box}>
             <PeriodNav
-              title={date === today ? `Hoy · ${longDay(fromISODate(date))}` : longDay(fromISODate(date))}
+              title={date === today ? t.agenda.today(longDay(fromISODate(date))) : longDay(fromISODate(date))}
               onPrev={() => changeDate(-1)}
               onNext={() => changeDate(1)}
-              prevLabel="Día anterior"
-              nextLabel="Día siguiente"
+              prevLabel={t.agenda.prevDay}
+              nextLabel={t.agenda.nextDay}
             />
           </View>
         </Section>
 
-        <Section title="RUTINAS" hint={picked.length ? `${picked.length} elegida${picked.length > 1 ? 's' : ''}` : undefined}>
+        <Section title={t.agenda.routines} hint={picked.length ? t.agenda.picked(picked.length) : undefined}>
           {!routines && !loadError && <ActivityIndicator color={colors.primary500} />}
           {loadError && <Text style={styles.error}>{loadError}</Text>}
           {routines?.length === 0 && (
             <View style={styles.emptyBox}>
               <Text style={styles.emptyText}>
-                Aún no tienes rutinas propias ni guardadas. Crea una o guarda una de la comunidad para agendarla.
+                {t.agenda.noRoutines}
               </Text>
-              <Button title="Crear rutina" variant="ghost" onPress={() => router.push('/playlist/edit')} />
+              <Button title={t.agenda.createRoutine} variant="ghost" onPress={() => router.push('/playlist/edit')} />
             </View>
           )}
           {routines?.map((r) => (
@@ -114,25 +116,25 @@ export default function AssignRoutineScreen() {
           ))}
         </Section>
 
-        <Section title="REPETIR">
+        <Section title={t.agenda.repeat}>
           <View style={styles.chips}>
-            <Chip label="Solo este día" active={!repeat} onPress={() => setRepeat(false)} />
-            <Chip label="Cada semana" active={repeat} onPress={() => setRepeat(true)} />
+            <Chip label={t.agenda.onlyThisDay} active={!repeat} onPress={() => setRepeat(false)} />
+            <Chip label={t.agenda.everyWeek} active={repeat} onPress={() => setRepeat(true)} />
           </View>
           {repeat && (
             <>
-              <Text style={styles.label}>Los días</Text>
+              <Text style={styles.label}>{t.agenda.theDays}</Text>
               <View style={styles.weekdays}>
-                {WEEKDAYS.map((w) => {
+                {weekdayOptions().map((w) => {
                   const active = weekdays.includes(w.value);
                   return (
                     <Chip key={w.value} label={w.short} active={active} onPress={() => setWeekdays(toggle(weekdays, w.value))} />
                   );
                 })}
               </View>
-              <Text style={styles.label}>Durante</Text>
+              <Text style={styles.label}>{t.agenda.during}</Text>
               <View style={styles.chips}>
-                {UNTIL_OPTIONS.map((o) => (
+                {untilOptions().map((o) => (
                   <Chip key={o.label} label={o.label} active={untilWeeks === o.weeks} onPress={() => setUntilWeeks(o.weeks)} />
                 ))}
               </View>
@@ -143,7 +145,7 @@ export default function AssignRoutineScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         <Button
-          title={picked.length > 1 ? `Asignar ${picked.length} rutinas` : 'Asignar rutina'}
+          title={picked.length > 1 ? t.agenda.assignMany(picked.length) : t.agenda.assign}
           onPress={onSave}
           loading={saving}
           disabled={!!problem}

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ExerciseCard as ExerciseCardData } from '@/services/exercise.service';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   exercise: ExerciseCardData;
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const image = exercise.thumbnail_url ?? exercise.media_url;
@@ -26,7 +28,7 @@ export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
       // Seleccionable: la tarjeta entera es la casilla; el check es solo un indicador visual
       accessibilityRole={selectable ? 'checkbox' : 'button'}
       accessibilityState={selectable ? { checked: selected } : undefined}
-      accessibilityLabel={`${exercise.name}, ${exercise.difficultyLabel}, ${exercise.muscleLabel}`}
+      accessibilityLabel={t.exercises.cardLabel(exercise.name, exercise.difficultyLabel, exercise.muscleLabel)}
       onPress={onPress}
       style={({ pressed }) => [{ width }, styles.card, pressed && styles.pressed]}>
       <View style={[styles.image, { height: width }, selected && styles.imageSelected]}>
@@ -37,7 +39,7 @@ export function ExerciseCard({ exercise, width, onPress, selected }: Props) {
         )}
         {exercise.isCustom && (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>Tuyo</Text>
+            <Text style={styles.badgeText}>{t.exercises.mine}</Text>
           </View>
         )}
         {selectable && (

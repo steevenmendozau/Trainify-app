@@ -2,9 +2,11 @@
 import { OnboardingStep } from '@/components/onboarding/onboarding-step';
 import { OptionGrid } from '@/components/onboarding/option-grid';
 import { useOnboarding } from '@/providers/onboarding-provider';
-import { GOAL_OPTIONS, type Goal } from '@/services/profile.service';
+import { goalOptions, type Goal } from '@/services/profile.service';
+import { useI18n } from '@/i18n';
 
 export default function GoalStep() {
+  const { t } = useI18n();
   const { answers, update } = useOnboarding();
   const toggle = (g: Goal) =>
     update({ goals: answers.goals.includes(g) ? answers.goals.filter((x) => x !== g) : [...answers.goals, g] });
@@ -12,10 +14,10 @@ export default function GoalStep() {
   return (
     <OnboardingStep
       step="goal"
-      title="¿Cuál es tu objetivo?"
-      subtitle="Elige uno o varios, así te recomendamos mejores rutinas."
+      title={t.onboarding.goalTitle}
+      subtitle={t.onboarding.goalSubtitle}
       canContinue={answers.goals.length > 0}>
-      <OptionGrid options={GOAL_OPTIONS} isSelected={(g) => answers.goals.includes(g)} onToggle={toggle} />
+      <OptionGrid options={goalOptions()} isSelected={(g) => answers.goals.includes(g)} onToggle={toggle} />
     </OnboardingStep>
   );
 }

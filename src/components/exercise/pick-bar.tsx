@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { spacing } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export const PICK_BAR_HEIGHT = 56 + 12 + 16;
 
@@ -15,16 +16,17 @@ type Props = {
 };
 
 export function PickBar({ count, onCancel, onConfirm }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom + 16 }]}>
-      <Button title="Cancelar" variant="ghost" onPress={onCancel} style={styles.cancel} />
+      <Button title={t.common.cancel} variant="ghost" onPress={onCancel} style={styles.cancel} />
       <Button
-        title={count > 0 ? `Agregar (${count})` : 'Agregar'}
+        title={count > 0 ? t.exercises.addCount(count) : t.exercises.add}
         disabled={count === 0}
         onPress={onConfirm}
-        accessibilityLabel={`Agregar ${count} ${count === 1 ? 'ejercicio' : 'ejercicios'} a la rutina`}
+        accessibilityLabel={t.exercises.addToRoutineLabel(count)}
         style={styles.confirm}
       />
     </View>

@@ -11,6 +11,7 @@ import { radii, typography } from '@/theme/tokens';
 
 import { OwnerTag } from './owner-tag';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const SIZES = {
   square: { width: 160, imageHeight: 115, title: typography.cardTitleLg },
@@ -27,6 +28,7 @@ type Props = {
 };
 
 export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPress }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const size = SIZES[variant];
   const cover = variant === 'wide' ? playlist.cover_url : (playlist.cover_thumb_url ?? playlist.cover_url);
@@ -34,7 +36,7 @@ export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[playlist.name ?? 'Playlist', reason].filter(Boolean).join('. ')}
+      accessibilityLabel={[playlist.name ?? t.common.playlist, reason].filter(Boolean).join('. ')}
       onPress={onPress}
       style={({ pressed }) => [{ width: size.width }, styles.card, pressed && styles.pressed]}>
       <View style={[styles.image, { height: size.imageHeight }]}>
@@ -46,7 +48,7 @@ export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPr
             {playlist.name}
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
-            {muscleList(playlist.muscle_groups) || `${playlist.exercise_count} ejercicios`}
+            {muscleList(playlist.muscle_groups) || t.common.exercises(playlist.exercise_count ?? 0)}
           </Text>
         </View>
         {!!reason && (

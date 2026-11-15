@@ -29,8 +29,10 @@ import {
 } from '@/services/calendar.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 export default function AgendaScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -64,7 +66,7 @@ export default function AgendaScreen() {
       setError(null);
       setDays(await calendarService.load(from, to));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo cargar tu agenda.');
+      setError(err instanceof Error ? err.message : strings().agenda.loadError);
     }
   }, [rangeKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -104,16 +106,16 @@ export default function AgendaScreen() {
   const onRemove = async (entry: CalendarEntry) => {
     if (!entry.scheduledWorkoutId) return;
     const message = entry.repeatsOn
-      ? `Se quitará "${entry.playlistName}" de todos los ${weekdayList(entry.repeatsOn)} en que se repite.`
-      : `Se quitará "${entry.playlistName}" de este día.`;
-    const ok = await confirm('Quitar de la agenda', message, { confirmText: 'Quitar', destructive: true });
+      ? t.agenda.removeRepeating(entry.playlistName, weekdayList(entry.repeatsOn))
+      : t.agenda.removeOnce(entry.playlistName);
+    const ok = await confirm(t.agenda.removeTitle, message, { confirmText: t.agenda.remove, destructive: true });
     if (!ok) return;
     setRemoving(entry.scheduledWorkoutId);
     try {
       await calendarService.unassign(entry.scheduledWorkoutId);
       await load();
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setRemoving(null);
     }
@@ -139,7 +141,7 @@ export default function AgendaScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.neutral400} />}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
-            Agenda
+            {t.agenda.title}
           </Text>
           <ViewToggle value={view} onChange={changeView} />
         </View>
@@ -149,8 +151,8 @@ export default function AgendaScreen() {
             title={view === 'month' ? monthTitle(anchor) : weekTitle(anchor)}
             onPrev={() => move(-1)}
             onNext={() => move(1)}
-            prevLabel={view === 'month' ? 'Mes anterior' : 'Semana anterior'}
-            nextLabel={view === 'month' ? 'Mes siguiente' : 'Semana siguiente'}
+            prevLabel={view === 'month' ? t.agenda.prevMonth : t.agenda.prevWeek}
+            nextLabel={view === 'month' ? t.agenda.nextMonth : t.agenda.nextWeek}
           />
           <CalendarGrid
             weeks={weeks}
@@ -163,22 +165,22 @@ export default function AgendaScreen() {
         </View>
 
         <View style={styles.day}>
-          <Text style={styles.dayTitle}>{selected === today ? `Hoy · ${longDay(fromISODate(selected))}` : longDay(fromISODate(selected))}</Text>
+          <Text style={styles.dayTitle}>{selected === today ? t.agenda.today(longDay(fromISODate(selected))) : longDay(fromISODate(selected))}</Text>
 
           {!days && !error && <ActivityIndicator color={colors.primary500} style={styles.loader} />}
           {error && (
             <View style={styles.error}>
               <Text style={styles.errorText}>{error}</Text>
-              <Button title="Reintentar" variant="ghost" onPress={load} />
+              <Button title={t.common.retry} variant="ghost" onPress={load} />
             </View>
           )}
 
           {days &&
             (entries.length === 0 ? (
               <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>{isPast ? 'No entrenaste este día' : 'No tienes rutinas para este día'}</Text>
-                {!isPast && <Text style={styles.emptyBody}>Asigna una rutina y te aparecerá aquí para entrenarla.</Text>}
-                {!isPast && <Button title="Asignar rutina" onPress={assign} />}
+                <Text style={styles.emptyTitle}>{isPast ? t.agenda.noneTrained : t.agenda.noneScheduled}</Text>
+                {!isPast && <Text style={styles.emptyBody}>{t.agenda.assignHint}</Text>}
+                {!isPast && <Button title={t.agenda.assign} onPress={assign} />}
               </View>
             ) : (
               <View style={styles.list}>
@@ -196,7 +198,7 @@ export default function AgendaScreen() {
                     removing={removing === e.scheduledWorkoutId}
                   />
                 ))}
-                {!isPast && <Button title="Asignar otra rutina" variant="ghost" onPress={assign} />}
+                {!isPast && <Button title={t.agenda.assignAnother} variant="ghost" onPress={assign} />}
               </View>
             ))}
         </View>

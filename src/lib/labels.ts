@@ -1,35 +1,24 @@
-// Traducciones de valores de la base de datos para mostrar en la UI.
+// Traducciones de valores de la base de datos para mostrar en la UI, en el idioma activo.
+import { currentLanguage, currentLocale, strings } from '@/i18n';
 
-export const MUSCLE_LABELS: Record<string, string> = {
-  chest: 'Pecho',
-  back: 'Espalda',
-  legs: 'Piernas',
-  shoulders: 'Hombros',
-  arms: 'Brazos',
-  core: 'Core',
-  neck: 'Cuello',
-  full_body: 'Cuerpo completo',
-};
+/** Grupos musculares → nombre visible (chest → Pecho / Chest) */
+export const muscleLabels = () => strings().labels.muscles;
+export const muscleLabel = (group: string) => muscleLabels()[group] ?? group;
 
-// Nombre de la categoría del Home según el objetivo (playlists.goal / user_profiles.goals)
-export const GOAL_CATEGORY_LABELS: Record<string, string> = {
-  HYPERTROPHY: 'Hipertrofia',
-  STRENGTH: 'Fuerza',
-  WEIGHT_LOSS: 'Quemar grasa',
-  MOBILITY: 'Movilidad',
-  ENDURANCE: 'Resistencia',
-  GENERAL_FITNESS: 'Salud general',
-};
+/** Nombre de la categoría del Home según el objetivo */
+export const goalCategoryLabel = (goal: string) => strings().labels.goalCategories[goal] ?? goal;
 
-export const muscleList = (groups: string[] | null | undefined) =>
-  (groups ?? []).map((g) => MUSCLE_LABELS[g] ?? g).join(' · ');
+export const muscleList = (groups: string[] | null | undefined) => (groups ?? []).map(muscleLabel).join(' · ');
 
-/** "Vie, 18 Septiembre" */
+/** "Vie, 18 Septiembre" / "Fri, September 18" */
 export function formatToday(date = new Date()) {
-  const weekday = new Intl.DateTimeFormat('es', { weekday: 'short' }).format(date).replace('.', '');
-  const month = new Intl.DateTimeFormat('es', { month: 'long' }).format(date);
+  const locale = currentLocale();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date).replace('.', '');
+  const month = new Intl.DateTimeFormat(locale, { month: 'long' }).format(date);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  return `${cap(weekday)}, ${date.getDate()} ${cap(month)}`;
+  return currentLanguage() === 'en'
+    ? `${weekday}, ${month} ${date.getDate()}`
+    : `${cap(weekday)}, ${date.getDate()} ${cap(month)}`;
 }
 
 export const initials = (name: string) =>

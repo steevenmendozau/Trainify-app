@@ -2,11 +2,12 @@
 // la semanal, una sola. Debajo, la leyenda de los indicadores.
 import { Text, View } from 'react-native';
 
-import { longDay, toISODate, WEEKDAYS, type CalendarDays } from '@/services/calendar.service';
+import { longDay, toISODate, weekdays, type CalendarDays } from '@/services/calendar.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
 
 import { DayCell, type DayMark } from './day-cell';
+import { useI18n } from '@/i18n';
 
 type Props = {
   weeks: Date[][];
@@ -25,11 +26,12 @@ function markFor(entries: CalendarDays[string] | undefined): DayMark {
 }
 
 export function CalendarGrid({ weeks, month, days, selected, today, onSelect }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        {WEEKDAYS.map((w) => (
+        {weekdays().map((w) => (
           <Text key={w.value} style={styles.weekday} accessibilityLabel={w.label}>
             {w.short}
           </Text>
@@ -57,11 +59,11 @@ export function CalendarGrid({ weeks, month, days, selected, today, onSelect }: 
       <View style={styles.legend}>
         <View style={styles.legendItem}>
           <View style={[styles.dot, styles.done]} />
-          <Text style={styles.legendText}>Entrenado</Text>
+          <Text style={styles.legendText}>{t.agenda.trained}</Text>
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.dot, styles.pending]} />
-          <Text style={styles.legendText}>Agendado</Text>
+          <Text style={styles.legendText}>{t.agenda.scheduled}</Text>
         </View>
       </View>
     </View>

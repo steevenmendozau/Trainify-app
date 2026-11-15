@@ -7,11 +7,12 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { SPECIAL_DEFAULTS, SPECIAL_KINDS, type SpecialKind } from '@/services/playlist-editor.service';
-import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
+import { specialBlockLabel } from '@/services/playlist-detail.service';
 import { radii, typography } from '@/theme/tokens';
 
 import { SPECIAL_KIND_UI, formatDuration } from './special-kinds';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   onAddExercise: () => void;
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(initialOpen);
@@ -33,12 +35,12 @@ export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        <Button title="+ Ejercicio" variant="ghost" onPress={onAddExercise} style={styles.half} />
+        <Button title={t.editor.addExercise} variant="ghost" onPress={onAddExercise} style={styles.half} />
         <Button
-          title={open ? 'Cerrar' : '+ Especial'}
+          title={open ? t.common.close : t.editor.addSpecial}
           variant="ghost"
           onPress={() => setOpen((o) => !o)}
-          accessibilityLabel={open ? 'Cerrar opciones de bloque especial' : 'Agregar bloque especial'}
+          accessibilityLabel={open ? t.editor.closeSpecial : t.editor.openSpecial}
           accessibilityState={{ expanded: open }}
           style={[styles.half, open && styles.halfOpen]}
         />
@@ -46,13 +48,13 @@ export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }
 
       {open && (
         <View style={styles.options}>
-          <Text style={styles.hint}>Se agrega al final. Luego arrástralo o muévelo con ↑/↓ a su lugar.</Text>
+          <Text style={styles.hint}>{t.editor.addHint}</Text>
           <View style={styles.grid}>
             {SPECIAL_KINDS.map((kind) => (
               <Pressable
                 key={kind}
                 accessibilityRole="button"
-                accessibilityLabel={`Agregar ${SPECIAL_BLOCK_LABELS[kind]?.toLowerCase()} de ${formatDuration(SPECIAL_DEFAULTS[kind])}`}
+                accessibilityLabel={t.editor.addSpecialLabel(specialBlockLabel(kind).toLowerCase(), formatDuration(SPECIAL_DEFAULTS[kind]))}
                 onPress={() => pick(kind)}
                 style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
                 <View style={styles.iconBox}>
@@ -60,7 +62,7 @@ export function AddBlockBar({ onAddExercise, onAddSpecial, initialOpen = false }
                 </View>
                 <View style={styles.optionTexts}>
                   <Text style={styles.optionLabel} numberOfLines={1}>
-                    {SPECIAL_BLOCK_LABELS[kind]}
+                    {specialBlockLabel(kind)}
                   </Text>
                   <Text style={styles.optionMeta}>{formatDuration(SPECIAL_DEFAULTS[kind])}</Text>
                 </View>

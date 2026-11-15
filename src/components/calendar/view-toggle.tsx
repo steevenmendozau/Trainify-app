@@ -3,28 +3,27 @@ import { Pressable, Text, View } from 'react-native';
 
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export type CalendarView = 'month' | 'week';
 
-const OPTIONS: { value: CalendarView; label: string }[] = [
-  { value: 'month', label: 'Mes' },
-  { value: 'week', label: 'Semana' },
-];
+const OPTIONS: CalendarView[] = ['month', 'week'];
 
 export function ViewToggle({ value, onChange }: { value: CalendarView; onChange: (v: CalendarView) => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
     <View style={styles.track} accessibilityRole="tablist">
       {OPTIONS.map((o) => {
-        const active = o.value === value;
+        const active = o === value;
         return (
           <Pressable
-            key={o.value}
+            key={o}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            onPress={() => onChange(o.value)}
+            onPress={() => onChange(o)}
             style={[styles.option, active && styles.optionActive]}>
-            <Text style={[styles.text, active && styles.textActive]}>{o.label}</Text>
+            <Text style={[styles.text, active && styles.textActive]}>{t.agenda[o]}</Text>
           </Pressable>
         );
       })}

@@ -6,6 +6,7 @@ import { Pressable, Text, View } from 'react-native';
 import { notify } from '@/lib/notify';
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const PROVIDERS = [
   // Apple es monocromo y sigue el tema; Google lleva sus colores de marca
@@ -14,20 +15,21 @@ const PROVIDERS = [
 ] as const;
 
 export function SocialButtons() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const comingSoon = (provider: string) =>
-    notify(`Iniciar con ${provider}`, 'Esta opción llegará en una próxima versión.');
+    notify(t.ui.signInWith(provider), t.ui.providerSoon);
 
   return (
     <View style={styles.container}>
-      <Text style={styles.caption}>También puedes iniciar con</Text>
+      <Text style={styles.caption}>{t.ui.alsoSignInWith}</Text>
       <View style={styles.row}>
         {PROVIDERS.map((p) => (
           <Pressable
             key={p.name}
             accessibilityRole="button"
-            accessibilityLabel={`Iniciar con ${p.name}`}
+            accessibilityLabel={t.ui.signInWith(p.name)}
             onPress={() => comingSoon(p.name)}
             style={({ pressed }) => [styles.button, pressed && styles.pressed]}>
             <Image source={p.icon} style={styles.icon} contentFit="contain" tintColor={p.tint ? colors.neutral50 : undefined} />

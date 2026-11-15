@@ -4,12 +4,14 @@ import { useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 
 const HEIGHT = 96;
 const PAD = 5; // deja sitio al punto final
 
 export function ProgressChart({ values }: { values: number[] }) {
+  const { t } = useI18n();
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -29,7 +31,7 @@ export function ProgressChart({ values }: { values: number[] }) {
   const area = `${line} L${last.x.toFixed(1)},${HEIGHT} L${points[0]!.x.toFixed(1)},${HEIGHT} Z`;
 
   return (
-    <View onLayout={onLayout} style={{ height: HEIGHT }} accessible accessibilityLabel={`Progreso de ${values[0]} a ${values[values.length - 1]}`}>
+    <View onLayout={onLayout} style={{ height: HEIGHT }} accessible accessibilityLabel={t.exercises.progressFromTo(values[0]!, values[values.length - 1]!)}>
       {width > 0 && (
         <Svg width={width} height={HEIGHT}>
           <Defs>

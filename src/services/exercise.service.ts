@@ -1,7 +1,9 @@
 // ExerciseService — banco de ejercicios con buscador y filtros (RF-04, RF-05),
 // detalle de ejercicio (RF-04) y ejercicios personalizados (RF-06).
-import { MUSCLE_LABELS, muscleList } from '@/lib/labels';
+import { muscleLabel, muscleLabels, muscleList } from '@/lib/labels';
 import { exerciseRepository, type ExerciseFilterOptions } from '@/repositories/exercise.repository';
+import { unwrap } from '@/lib/unwrap';
+import { currentLanguage, currentLocale, localizeExercise, strings } from '@/i18n';
 
 type RawExercise = NonNullable<Awaited<ReturnType<typeof exerciseRepository.search>>['data']>[number];
 
@@ -82,27 +84,10 @@ const MEDIA_EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
 };
 
-export const DIFFICULTY_LABELS: Record<string, string> = {
-  beginner: 'Principiante',
-  intermediate: 'Intermedio',
-  advanced: 'Avanzado',
-};
-
-// Valores de free-exercise-db; lo que no esté aquí se muestra tal cual
-export const EQUIPMENT_LABELS: Record<string, string> = {
-  barbell: 'Barra',
-  dumbbell: 'Mancuernas',
-  cable: 'Polea',
-  machine: 'Máquina',
-  kettlebells: 'Kettlebells',
-  bands: 'Bandas',
-  'body only': 'Peso corporal',
-  'medicine ball': 'Balón medicinal',
-  'exercise ball': 'Fitball',
-  'foam roll': 'Foam roller',
-  'e-z curl bar': 'Barra Z',
-  other: 'Otro',
-};
+export const difficultyLabels = () => strings().exercises.difficulty;
+export const equipmentLabels = () => strings().exercises.equipment;
+const difficultyLabel = (v: string) => difficultyLabels()[v] ?? v;
+const equipmentLabel = (v: string) => equipmentLabels()[v] ?? v;
 
 export type FilterOption = { value: string; label: string };
 
@@ -115,19 +100,14 @@ export type ExerciseFilterChips = {
 const toOptions = (values: string[], labels: Record<string, string>): FilterOption[] =>
   values.map((value) => ({ value, label: labels[value] ?? value }));
 
-const unwrap = <T>({ data, error }: { data: T | null; error: { message: string } | null }, what: string): T => {
-  if (error) throw new Error(`No se pudo cargar ${what}.`);
-  return data as T;
-};
-
 /** '' y espacios cuentan como "sin filtro". */
 const clean = (v: string | undefined) => v?.trim() || undefined;
 
 function toCard(e: RawExercise): ExerciseCard {
   return {
-    ...e,
-    muscleLabel: MUSCLE_LABELS[e.muscle_group] ?? e.muscle_group,
-    difficultyLabel: DIFFICULTY_LABELS[e.difficulty] ?? e.difficulty,
+    ...localizeExercise(e),
+    muscleLabel: muscleLabel(e.muscle_group),
+    difficultyLabel: difficultyLabel(e.difficulty),
     isCustom: e.source === 'CUSTOM',
   };
 }
@@ -135,13 +115,13 @@ function toCard(e: RawExercise): ExerciseCard {
 /** Valida el formulario de ejercicio propio. Objeto vacío = todo bien. */
 export function validateCustomExercise(input: CustomExerciseInput, file?: ExerciseMediaFile): CustomExerciseErrors {
   const errors: CustomExerciseErrors = {};
-  if (!input.name.trim()) errors.name = 'Escribe el nombre del ejercicio.';
-  else if (input.name.trim().length > 80) errors.name = 'El nombre no puede pasar de 80 caracteres.';
-  if (!input.muscle_group) errors.muscle_group = 'Elige el grupo muscular.';
-  else if (!MUSCLE_LABELS[input.muscle_group]) errors.muscle_group = 'El grupo muscular no es válido.';
-  if (input.difficulty && !DIFFICULTY_LABELS[input.difficulty]) errors.difficulty = 'La dificultad no es válida.';
-  if (file && !MEDIA_EXTENSIONS[file.mimeType]) errors.media = 'La imagen debe ser WebP, GIF, JPG o PNG.';
-  else if (file && file.size > MAX_MEDIA_BYTES) errors.media = 'La imagen no puede pesar más de 2 MB.';
+  if (!input.name.trim()) errors.name = strings().exercises.errors.nameRequired;
+  else if (input.name.trim().length > 80) errors.name = strings().exercises.errors.nameTooLong;
+  if (!input.muscle_group) errors.muscle_group = strings().exercises.errors.muscleRequired;
+  else if (!(input.muscle_group in muscleLabels())) errors.muscle_group = strings().exercises.errors.muscleInvalid;
+  if (input.difficulty && !difficultyLabels()[input.difficulty]) errors.difficulty = strings().exercises.errors.difficultyInvalid;
+  if (file && !MEDIA_EXTENSIONS[file.mimeType]) errors.media = strings().exercises.errors.mediaType;
+  else if (file && file.size > MAX_MEDIA_BYTES) errors.media = strings().exercises.errors.mediaSize;
   return errors;
 }
 
@@ -149,11 +129,12 @@ export function validateCustomExercise(input: CustomExerciseInput, file?: Exerci
 function relativeDay(iso: string, now = new Date()) {
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOfDay(now) - startOfDay(new Date(iso))) / 86_400_000);
-  if (days <= 0) return 'Hoy';
-  if (days === 1) return 'Ayer';
-  if (days < 7) return `Hace ${days} días`;
-  if (days < 35) return `Hace ${Math.floor(days / 7)} sem`;
-  return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(iso)).replace('.', '');
+  const t = strings().exercises;
+  if (days <= 0) return t.today;
+  if (days === 1) return t.yesterday;
+  if (days < 7) return t.daysAgo(days);
+  if (days < 35) return t.weeksAgo(Math.floor(days / 7));
+  return new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'short' }).format(new Date(iso)).replace('.', '');
 }
 
 type RawSetLog = NonNullable<Awaited<ReturnType<typeof exerciseRepository.getMySetLogs>>['data']>[number];
@@ -193,8 +174,9 @@ export const exerciseService = {
           p_only_custom: filters.onlyCustom ?? false,
           p_limit: PAGE_SIZE + 1,
           p_offset: offset,
+          p_lang: currentLanguage(),
         }),
-        'los ejercicios',
+        'exercises',
       ) ?? [];
 
     const items = rows.slice(0, PAGE_SIZE).map(toCard);
@@ -203,25 +185,25 @@ export const exerciseService = {
 
   /** Valores para los chips de grupo muscular, equipamiento y dificultad, ya traducidos. */
   async getFilterOptions(): Promise<ExerciseFilterChips> {
-    const rows = unwrap(await exerciseRepository.filterOptions(), 'los filtros') ?? [];
+    const rows = unwrap(await exerciseRepository.filterOptions(), 'filters') ?? [];
     const raw: ExerciseFilterOptions = rows[0] ?? { muscle_groups: [], equipment: [], difficulties: [] };
     // Dificultad en orden de progresión, no alfabético
-    const levels = Object.keys(DIFFICULTY_LABELS);
+    const levels = Object.keys(difficultyLabels());
     const difficulties = [...raw.difficulties].sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
     return {
-      muscles: toOptions(raw.muscle_groups, MUSCLE_LABELS),
-      equipment: toOptions(raw.equipment, EQUIPMENT_LABELS),
-      difficulties: toOptions(difficulties, DIFFICULTY_LABELS),
+      muscles: toOptions(raw.muscle_groups, muscleLabels()),
+      equipment: toOptions(raw.equipment, equipmentLabels()),
+      difficulties: toOptions(difficulties, difficultyLabels()),
     };
   },
 
   async getExerciseById(id: string): Promise<ExerciseDetail> {
-    const exercise = unwrap(await exerciseRepository.getById(id), 'el ejercicio');
-    if (!exercise) throw new Error('Este ejercicio no existe o no tienes acceso.');
+    const exercise = unwrap(await exerciseRepository.getById(id), 'exercise');
+    if (!exercise) throw new Error(strings().exercises.errors.notFound);
     return {
       ...toCard(exercise),
       secondaryLabel: muscleList(exercise.secondary_muscles),
-      equipmentLabel: exercise.equipment ? (EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment) : null,
+      equipmentLabel: exercise.equipment ? equipmentLabel(exercise.equipment) : null,
       steps: (exercise.description ?? '')
         .split(/\n+/)
         .map((s) => s.trim())
@@ -231,7 +213,7 @@ export const exerciseService = {
 
   /** Historial propio en este ejercicio, armado desde session_set_logs (no hay RPC de progreso). */
   async getExerciseProgress(userId: string, exerciseId: string): Promise<ExerciseProgress> {
-    const logs = unwrap(await exerciseRepository.getMySetLogs(userId, exerciseId), 'tu progreso') ?? [];
+    const logs = unwrap(await exerciseRepository.getMySetLogs(userId, exerciseId), 'progress') ?? [];
     const sessions = groupBySession(logs);
     if (sessions.length === 0) return { record: null, delta: null, chart: [], sessions: [] };
 
@@ -260,7 +242,7 @@ export const exerciseService = {
       // Nombre único: Storage cachea un año, nunca se sobrescribe un archivo
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${MEDIA_EXTENSIONS[file.mimeType]}`;
       const { data, error } = await exerciseRepository.uploadMedia(userId, fileName, file.body, file.mimeType);
-      if (error || !data) throw new Error('No se pudo subir la imagen.');
+      if (error || !data) throw new Error(strings().exercises.errors.upload);
       mediaUrl = data.publicUrl;
     }
 
@@ -273,7 +255,7 @@ export const exerciseService = {
       media_url: mediaUrl,
       thumbnail_url: mediaUrl,
     });
-    if (error || !data) throw new Error('No se pudo crear el ejercicio.');
+    if (error || !data) throw new Error(strings().exercises.errors.create);
     return toCard(data);
   },
 };

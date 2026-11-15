@@ -7,10 +7,12 @@ import { fontFamilies, radii, typography } from '@/theme/tokens';
 
 import { ProgressChart } from './progress-chart';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 export function ProgressCard({ progress }: { progress: ExerciseProgress | null }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const record = progress?.record;
   const delta = progress?.delta ?? 0;
@@ -18,7 +20,7 @@ export function ProgressCard({ progress }: { progress: ExerciseProgress | null }
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.title}>Tu progreso</Text>
+        <Text style={styles.title}>{t.exercises.yourProgress}</Text>
         {delta > 0 && record && (
           <View style={styles.pill}>
             <Text style={styles.pillText}>
@@ -30,15 +32,15 @@ export function ProgressCard({ progress }: { progress: ExerciseProgress | null }
 
       {record ? (
         <>
-          <View style={styles.recordRow} accessible accessibilityLabel={`Récord personal: ${fmt(record.value)} ${record.unit}`}>
+          <View style={styles.recordRow} accessible accessibilityLabel={t.exercises.personalRecord(fmt(record.value), record.unit)}>
             <Text style={styles.recordValue}>{fmt(record.value)}</Text>
-            <Text style={styles.recordLabel}>{record.unit} · récord{'\n'}personal</Text>
+            <Text style={styles.recordLabel}>{t.exercises.recordLabel(record.unit)}</Text>
           </View>
           <ProgressChart values={progress!.chart} />
         </>
       ) : (
         <Text style={styles.empty}>
-          Aún no has entrenado este ejercicio. Cuando lo hagas en una rutina, aquí verás tu récord y cómo avanzas.
+          {t.exercises.noProgress}
         </Text>
       )}
     </View>

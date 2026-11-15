@@ -8,21 +8,23 @@ import { muscleList } from '@/lib/labels';
 import type { MyRoutine } from '@/repositories/playlist.repository';
 import { fontFamilies, radii, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export const ROUTINE_CARD_WIDTH = 227;
 
 export function RoutineCard({ routine, onPress }: { routine: MyRoutine; onPress?: () => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   const inProgress = !!routine.session_id;
   const progress = inProgress && routine.exercise_count ? routine.exercises_done / routine.exercise_count : 0;
   const meta = inProgress
-    ? `Ejercicio ${Math.min(routine.exercises_done + 1, routine.exercise_count)} de ${routine.exercise_count} · ${routine.remaining_minutes} min restantes`
-    : `${routine.exercise_count} ejercicios · ${routine.est_minutes} min`;
+    ? t.home.progress(Math.min(routine.exercises_done + 1, routine.exercise_count), routine.exercise_count, routine.remaining_minutes)
+    : t.home.routineMeta(routine.exercise_count, routine.est_minutes);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${inProgress ? 'Continuar' : 'Abrir'} ${routine.name}`}
+      accessibilityLabel={t.home.openRoutine(routine.name, inProgress)}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       {routine.cover_url && <Image source={{ uri: routine.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" />}
@@ -32,7 +34,7 @@ export function RoutineCard({ routine, onPress }: { routine: MyRoutine; onPress?
         style={StyleSheet.absoluteFill}
       />
       <View style={styles.content}>
-        <Text style={styles.overline}>{inProgress ? 'CONTINUAR' : 'TU RUTINA'}</Text>
+        <Text style={styles.overline}>{inProgress ? t.home.continue : t.home.yourRoutine}</Text>
         <Text style={styles.title} numberOfLines={1}>
           {routine.name}
         </Text>

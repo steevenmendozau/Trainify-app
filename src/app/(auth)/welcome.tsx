@@ -10,24 +10,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { fontFamilies, radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const DESIGN_WIDTH = 375;
 
 // Fotos del banco (free-exercise-db, dominio público), copiadas a assets para que la pantalla
-// cargue sin red y sin sesión.
+// cargue sin red y sin sesión. Los nombres están en t.auth.welcomeCards, en el mismo orden.
 const CARDS = [
-  { source: require('@/assets/welcome/ex-01.webp'), name: 'Press de banca', dose: '4 × 8' },
-  { source: require('@/assets/welcome/ex-02.webp'), name: 'Sentadilla', dose: '5 × 5' },
-  { source: require('@/assets/welcome/ex-03.webp'), name: 'Peso muerto', dose: '3 × 5' },
-  { source: require('@/assets/welcome/ex-04.webp'), name: 'Jalón al pecho', dose: '4 × 12' },
-  { source: require('@/assets/welcome/ex-05.webp'), name: 'Prensa', dose: '4 × 10' },
-  { source: require('@/assets/welcome/ex-06.webp'), name: 'Remo en polea', dose: '3 × 12' },
-  { source: require('@/assets/welcome/ex-07.webp'), name: 'Swing con pesa rusa', dose: '3 × 15' },
-  { source: require('@/assets/welcome/ex-08.webp'), name: 'Dominadas', dose: '4 × 6' },
-  { source: require('@/assets/welcome/ex-09.webp'), name: 'Curl de bíceps', dose: '3 × 12' },
-  { source: require('@/assets/welcome/ex-10.webp'), name: 'Press inclinado', dose: '4 × 10' },
-  { source: require('@/assets/welcome/ex-11.webp'), name: 'Press militar', dose: '4 × 8' },
-  { source: require('@/assets/welcome/ex-12.webp'), name: 'Remo con barra', dose: '4 × 10' },
+  { source: require('@/assets/welcome/ex-01.webp'), dose: '4 × 8' },
+  { source: require('@/assets/welcome/ex-02.webp'), dose: '5 × 5' },
+  { source: require('@/assets/welcome/ex-03.webp'), dose: '3 × 5' },
+  { source: require('@/assets/welcome/ex-04.webp'), dose: '4 × 12' },
+  { source: require('@/assets/welcome/ex-05.webp'), dose: '4 × 10' },
+  { source: require('@/assets/welcome/ex-06.webp'), dose: '3 × 12' },
+  { source: require('@/assets/welcome/ex-07.webp'), dose: '3 × 15' },
+  { source: require('@/assets/welcome/ex-08.webp'), dose: '4 × 6' },
+  { source: require('@/assets/welcome/ex-09.webp'), dose: '3 × 12' },
+  { source: require('@/assets/welcome/ex-10.webp'), dose: '4 × 10' },
+  { source: require('@/assets/welcome/ex-11.webp'), dose: '4 × 8' },
+  { source: require('@/assets/welcome/ex-12.webp'), dose: '4 × 10' },
 ];
 const ROWS = 3;
 const PER_ROW = CARDS.length / ROWS;
@@ -36,6 +37,7 @@ const CARD_WIDTH = 124;
 const CARD_GAP = 10;
 
 export default function WelcomeScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
@@ -51,12 +53,12 @@ export default function WelcomeScreen() {
         <View style={[styles.wall, { width: width * 1.5, left: -width * 0.25 }]}>
           {Array.from({ length: ROWS }, (_, row) => (
             <View key={row} style={[styles.row, { marginLeft: row % 2 === 0 ? 0 : CARD_WIDTH / 2 }]}>
-              {CARDS.slice(row * PER_ROW, (row + 1) * PER_ROW).map((card) => (
-                <View key={card.name} style={styles.card}>
+              {CARDS.slice(row * PER_ROW, (row + 1) * PER_ROW).map((card, i) => (
+                <View key={card.dose + (row * PER_ROW + i)} style={styles.card}>
                   <Image source={card.source} style={styles.cardImage} contentFit="cover" />
                   <View style={styles.cardLabel}>
                     <Text style={styles.cardName} numberOfLines={1}>
-                      {card.name}
+                      {t.auth.welcomeCards[row * PER_ROW + i]}
                     </Text>
                     <Text style={styles.cardDose}>{card.dose}</Text>
                   </View>
@@ -88,12 +90,12 @@ export default function WelcomeScreen() {
           <Text style={styles.title} accessibilityRole="header">
             Trainify
           </Text>
-          <Text style={styles.subtitle}>Crea, copia y comparte rutinas de entrenamiento como playlists.</Text>
+          <Text style={styles.subtitle}>{t.auth.tagline}</Text>
         </View>
 
         <View style={styles.actions}>
-          <Button title="Crear cuenta" onPress={() => router.push('/register')} />
-          <Button title="Ya tengo una cuenta" variant="ghost" onPress={() => router.push('/login')} />
+          <Button title={t.auth.createAccount} onPress={() => router.push('/register')} />
+          <Button title={t.auth.haveAccount} variant="ghost" onPress={() => router.push('/login')} />
         </View>
       </View>
     </View>

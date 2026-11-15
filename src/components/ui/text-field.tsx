@@ -6,6 +6,7 @@ import { Platform, Pressable, Text, TextInput, View, type TextInputProps } from 
 
 import { radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
   icon?: ImageSource | number;
@@ -18,6 +19,7 @@ type Props = Omit<TextInputProps, 'style' | 'secureTextEntry'> & {
 };
 
 export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error, ...inputProps }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const [hidden, setHidden] = useState(true);
@@ -41,7 +43,7 @@ export function TextField({ icon, iconOpacity = 1, suffix, secure = false, error
         {secure && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={hidden ? 'Mostrar contraseña' : 'Ocultar contraseña'}
+            accessibilityLabel={hidden ? t.ui.showPassword : t.ui.hidePassword}
             hitSlop={10}
             onPress={() => setHidden((h) => !h)}>
             <Image

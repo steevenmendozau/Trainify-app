@@ -12,23 +12,25 @@ import { Button } from '@/components/ui/button';
 import { OptionCard } from '@/components/ui/option-card';
 import { ScreenTitle } from '@/components/ui/screen-title';
 import { TextField } from '@/components/ui/text-field';
-import { MUSCLE_LABELS } from '@/lib/labels';
+import { muscleLabels } from '@/lib/labels';
 import { notify } from '@/lib/notify';
 import { pickImage, type PickedImage } from '@/lib/pick-image';
 import { useAuth } from '@/providers/auth-provider';
 import {
-  DIFFICULTY_LABELS,
-  EQUIPMENT_LABELS,
+  difficultyLabels,
+  equipmentLabels,
   exerciseService,
   validateCustomExercise,
   type CustomExerciseInput,
 } from '@/services/exercise.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/exercises'));
 
 export default function NewExerciseScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
@@ -63,7 +65,7 @@ export default function NewExerciseScreen() {
       const picked = await pickImage();
       if (picked) setImage(picked);
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'No se pudo abrir la galería.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.exercises.galleryError);
     } finally {
       setPicking(false);
     }
@@ -76,7 +78,7 @@ export default function NewExerciseScreen() {
     try {
       const created = await exerciseService.createCustomExercise(userId, form, image?.file);
       // Vuelve al banco con "Solo los míos" activo; refresh obliga a recargar aunque el filtro ya estuviera puesto
-      notify('Ejercicio creado', `"${created.name}" ya está en tu banco de ejercicios.`, () =>
+      notify(t.exercises.created, t.exercises.createdBody(created.name), () =>
         router.dismissTo({
           pathname: '/exercises',
           // Si se llegó desde el banco en modo selección, se vuelve a él sin salir de ese modo
@@ -84,7 +86,7 @@ export default function NewExerciseScreen() {
         }),
       );
     } catch (err) {
-      notify('No se pudo guardar', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.exercises.couldNotSave, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setSaving(false);
     }
@@ -97,9 +99,9 @@ export default function NewExerciseScreen() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 40 }]}>
           <BackButton onPress={goBack} />
-          <ScreenTitle title="Nuevo ejercicio" subtitle="Créalo una vez y úsalo en todas tus rutinas." />
+          <ScreenTitle title={t.exercises.newTitle} subtitle={t.exercises.newSubtitle} />
 
-          <Section label="IMAGEN">
+          <Section label={t.exercises.image}>
             <MediaPicker
               uri={image?.uri ?? null}
               loading={picking}
@@ -109,32 +111,32 @@ export default function NewExerciseScreen() {
             />
           </Section>
 
-          <Section label="NOMBRE *">
+          <Section label={t.exercises.name}>
             <TextField
               value={form.name}
               onChangeText={(v) => update('name', v)}
-              placeholder="Ej. Press inclinado en máquina"
+              placeholder={t.exercises.namePlaceholder}
               maxLength={80}
               error={show('name')}
-              accessibilityLabel="Nombre del ejercicio"
+              accessibilityLabel={t.exercises.nameLabel}
             />
           </Section>
 
-          <Section label="DESCRIPCIÓN">
+          <Section label={t.exercises.description}>
             <TextField
               value={form.description}
               onChangeText={(v) => update('description', v)}
-              placeholder="Cómo se hace, en qué fijarse… (una indicación por línea)"
+              placeholder={t.exercises.descriptionPlaceholder}
               multiline
               numberOfLines={4}
               textAlignVertical="top"
-              accessibilityLabel="Descripción"
+              accessibilityLabel={t.exercises.descriptionLabel}
             />
           </Section>
 
-          <Section label="GRUPO MUSCULAR *" error={show('muscle_group')}>
+          <Section label={t.exercises.muscleGroupRequired} error={show('muscle_group')}>
             <View style={styles.grid}>
-              {Object.entries(MUSCLE_LABELS).map(([value, label]) => (
+              {Object.entries(muscleLabels()).map(([value, label]) => (
                 <OptionCard
                   key={value}
                   role="radio"
@@ -147,14 +149,14 @@ export default function NewExerciseScreen() {
             </View>
           </Section>
 
-          <Section label="EQUIPAMIENTO">
+          <Section label={t.exercises.equipmentTitle}>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               style={styles.bleed}
               contentContainerStyle={styles.chipsRow}>
-              {Object.entries(EQUIPMENT_LABELS).map(([value, label]) => (
+              {Object.entries(equipmentLabels()).map(([value, label]) => (
                 <Chip
                   key={value}
                   label={label}
@@ -165,15 +167,15 @@ export default function NewExerciseScreen() {
             </ScrollView>
           </Section>
 
-          <Section label="DIFICULTAD" error={show('difficulty')}>
+          <Section label={t.exercises.difficultyTitle} error={show('difficulty')}>
             <View style={styles.chipsWrap}>
-              {Object.entries(DIFFICULTY_LABELS).map(([value, label]) => (
+              {Object.entries(difficultyLabels()).map(([value, label]) => (
                 <Chip key={value} label={label} active={form.difficulty === value} onPress={() => update('difficulty', value)} />
               ))}
             </View>
           </Section>
 
-          <Button title="Guardar ejercicio" loading={saving} disabled={picking} onPress={onSave} style={styles.save} />
+          <Button title={t.exercises.saveExercise} loading={saving} disabled={picking} onPress={onSave} style={styles.save} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

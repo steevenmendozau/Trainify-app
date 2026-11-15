@@ -1,5 +1,5 @@
 // Figma: "Registro" 127:564 — CU-01 Registrarse.
-// Nota: en el diseño el primer campo dice "Correo electrónico" pero lleva ícono de usuario;
+// Nota: en el diseño el primer campo dice {t.auth.email} pero lleva ícono de usuario;
 // se interpreta como el nombre de usuario (CU-01 pide email + username + contraseña).
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -15,12 +15,14 @@ import { notify } from '@/lib/notify';
 import { AuthError, authService } from '@/services/auth.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Field = 'username' | 'email' | 'password' | 'confirm';
 // Los íconos de Registro van al 56 % de opacidad en el diseño
 const ICON_OPACITY = 0.56;
 
 export default function RegisterScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const [form, setForm] = useState<Record<Field, string>>({ username: '', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -37,15 +39,15 @@ export default function RegisterScreen() {
       const { needsEmailConfirmation } = await authService.signUp(form);
       if (needsEmailConfirmation) {
         notify(
-          'Confirma tu correo',
-          `Te enviamos un enlace a ${form.email.trim().toLowerCase()}. Ábrelo para activar tu cuenta y luego inicia sesión.`,
+          t.auth.confirmEmailTitle,
+          t.auth.confirmEmailBody(form.email.trim().toLowerCase()),
           () => router.replace('/login'),
         );
       }
       // Si no hace falta confirmar, ya hay sesión: el layout raíz lleva al onboarding
     } catch (err) {
       if (err instanceof AuthError && err.field) setErrors({ [err.field]: err.message });
-      else setFormError(err instanceof Error ? err.message : 'Ocurrió un error.');
+      else setFormError(err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setLoading(false);
     }
@@ -56,16 +58,16 @@ export default function RegisterScreen() {
       footer={
         <>
           <SocialButtons />
-          <AuthSwitchLink question="¿Ya tienes cuenta?" action="Iniciar sesión" href="/login" />
+          <AuthSwitchLink question={t.auth.alreadyHaveAccount} action={t.auth.signIn} href="/login" />
         </>
       }>
       <View style={styles.form}>
-        <ScreenTitle title="Crea tu cuenta" subtitle="Empieza a armar tus rutinas en minutos." />
+        <ScreenTitle title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle} />
 
         <View style={styles.fields}>
           <TextField
             icon={require('@/assets/figma/icon-user.svg')}
-            placeholder="Nombre de usuario"
+            placeholder={t.auth.username}
             value={form.username}
             onChangeText={set('username')}
             autoCapitalize="none"
@@ -77,7 +79,7 @@ export default function RegisterScreen() {
           <TextField
             icon={require('@/assets/figma/icon-mail.svg')}
             iconOpacity={ICON_OPACITY}
-            placeholder="Correo electrónico"
+            placeholder={t.auth.email}
             value={form.email}
             onChangeText={set('email')}
             autoCapitalize="none"
@@ -89,7 +91,7 @@ export default function RegisterScreen() {
           <TextField
             icon={require('@/assets/figma/icon-lock.svg')}
             iconOpacity={ICON_OPACITY}
-            placeholder="Crear contraseña"
+            placeholder={t.auth.newPassword}
             value={form.password}
             onChangeText={set('password')}
             secure
@@ -100,7 +102,7 @@ export default function RegisterScreen() {
           <TextField
             icon={require('@/assets/figma/icon-lock.svg')}
             iconOpacity={ICON_OPACITY}
-            placeholder="Confirmar contraseña"
+            placeholder={t.auth.confirmPassword}
             value={form.confirm}
             onChangeText={set('confirm')}
             secure
@@ -110,11 +112,11 @@ export default function RegisterScreen() {
             onSubmitEditing={onSubmit}
             error={errors.confirm}
           />
-          <Text style={styles.privacy}>Al continuar aceptas nuestras Políticas de privacidad.</Text>
+          <Text style={styles.privacy}>{t.auth.privacy}</Text>
         </View>
 
         {!!formError && <Text style={styles.formError}>{formError}</Text>}
-        <Button title="Crear cuenta" onPress={onSubmit} loading={loading} />
+        <Button title={t.auth.createAccount} onPress={onSubmit} loading={loading} />
       </View>
     </AuthScreen>
   );

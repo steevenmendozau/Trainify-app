@@ -7,6 +7,7 @@ import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { fontFamilies, radii, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   label: string;
@@ -39,6 +40,7 @@ export function NumberStepper({
   placeholder = '—',
   error,
 }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   // Mientras se escribe se respeta el texto tal cual ("72." o vacío); al salir vuelve al valor formateado
@@ -65,7 +67,7 @@ export function NumberStepper({
       <View style={styles.row}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Bajar ${label.toLowerCase()}`}
+          accessibilityLabel={t.editor.decrease(label.toLowerCase())}
           disabled={atMin || value === null}
           onPress={() => bump(-step)}
           hitSlop={4}
@@ -93,7 +95,7 @@ export function NumberStepper({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Subir ${label.toLowerCase()}`}
+          accessibilityLabel={t.editor.increase(label.toLowerCase())}
           disabled={atMax}
           onPress={() => bump(step)}
           hitSlop={4}

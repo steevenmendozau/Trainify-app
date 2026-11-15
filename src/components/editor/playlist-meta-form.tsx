@@ -8,6 +8,7 @@ import { TextField } from '@/components/ui/text-field';
 import type { PlaylistDraft, Visibility } from '@/services/playlist-editor.service';
 import { typography } from '@/theme/tokens';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Meta = Pick<PlaylistDraft, 'name' | 'description' | 'visibility'>;
 
@@ -16,43 +17,44 @@ type Props = Meta & {
   onChange: (patch: Partial<Meta>) => void;
 };
 
-const VISIBILITY: { value: Visibility; label: string; description: string }[] = [
-  { value: 'PRIVATE', label: 'Privada', description: 'Solo tú la ves' },
-  { value: 'PUBLIC', label: 'Pública', description: 'Cualquiera puede encontrarla y copiarla' },
-];
 
 export function PlaylistMetaForm({ name, description, visibility, errors, onChange }: Props) {
+  const { t } = useI18n();
+  const visibilityOptions: { value: Visibility; label: string; description: string }[] = [
+    { value: 'PRIVATE', label: t.editor.private, description: t.editor.privateHint },
+    { value: 'PUBLIC', label: t.editor.public, description: t.editor.publicHint },
+  ];
   const styles = useStyles();
   return (
     <View style={styles.container}>
-      <Field label="NOMBRE *">
+      <Field label={t.editor.name}>
         <TextField
           value={name}
           onChangeText={(v) => onChange({ name: v })}
-          placeholder="Ej. Pecho y tríceps"
+          placeholder={t.editor.namePlaceholder}
           maxLength={80}
           error={errors?.name}
-          accessibilityLabel="Nombre de la rutina"
+          accessibilityLabel={t.editor.nameLabel}
         />
       </Field>
 
-      <Field label="DESCRIPCIÓN">
+      <Field label={t.editor.description}>
         <TextField
           value={description}
           onChangeText={(v) => onChange({ description: v })}
-          placeholder="Para qué es, cuándo hacerla… (opcional)"
+          placeholder={t.editor.descriptionPlaceholder}
           multiline
           numberOfLines={3}
           maxLength={500}
           textAlignVertical="top"
           error={errors?.description}
-          accessibilityLabel="Descripción de la rutina"
+          accessibilityLabel={t.editor.descriptionLabel}
         />
       </Field>
 
-      <Field label="VISIBILIDAD">
+      <Field label={t.editor.visibility}>
         <View style={styles.visibility} accessibilityRole="radiogroup">
-          {VISIBILITY.map((v) => (
+          {visibilityOptions.map((v) => (
             <OptionCard
               key={v.value}
               role="radio"

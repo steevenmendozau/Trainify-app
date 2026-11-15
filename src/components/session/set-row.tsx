@@ -7,6 +7,7 @@ import { radii, typography } from '@/theme/tokens';
 
 import { Stepper } from './stepper';
 import { makeStyles, useTheme } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = {
   set: PlannedSet;
@@ -19,6 +20,7 @@ type Props = {
 const WEIGHT_STEP = 2.5;
 
 export function SetRow({ set, busy, onChange, onToggleDone }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const isTimed = set.reps === null && set.durationSec !== null;
@@ -28,30 +30,30 @@ export function SetRow({ set, busy, onChange, onToggleDone }: Props) {
       <Text style={styles.index}>{set.setNumber}</Text>
 
       <Stepper
-        label="peso"
+        label={t.session.weightLabel}
         unit="kg"
         step={WEIGHT_STEP}
         value={set.weightKg}
         disabled={set.done}
-        previous={set.previous?.weightKg != null ? `ant. ${set.previous.weightKg}kg` : null}
+        previous={set.previous?.weightKg != null ? t.session.previous(`${set.previous.weightKg}kg`) : null}
         onChange={(weightKg) => onChange({ weightKg })}
       />
 
       <Stepper
-        label={isTimed ? 'segundos' : 'repeticiones'}
+        label={isTimed ? t.session.secondsLabel : t.session.repsLabel}
         unit={isTimed ? 's' : 'reps'}
         step={isTimed ? 5 : 1}
         min={1}
         value={isTimed ? set.durationSec : set.reps}
         disabled={set.done}
-        previous={set.previous?.reps != null ? `ant. ${set.previous.reps}` : null}
+        previous={set.previous?.reps != null ? t.session.previous(String(set.previous.reps)) : null}
         onChange={(v) => onChange(isTimed ? { durationSec: v } : { reps: v })}
       />
 
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: set.done, busy }}
-        accessibilityLabel={`Serie ${set.setNumber} ${set.done ? 'completada' : 'pendiente'}`}
+        accessibilityLabel={t.session.setLabel(set.setNumber, set.done)}
         disabled={busy}
         onPress={onToggleDone}
         style={({ pressed }) => [styles.check, set.done && styles.checkDone, pressed && styles.pressed]}>

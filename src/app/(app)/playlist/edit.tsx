@@ -34,13 +34,15 @@ import {
   type DraftBlock,
   type DraftErrors,
 } from '@/services/playlist-editor.service';
-import { SPECIAL_BLOCK_LABELS } from '@/services/playlist-detail.service';
+import { specialBlockLabel } from '@/services/playlist-detail.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/home'));
 
 export default function PlaylistEditorScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -68,7 +70,7 @@ export default function PlaylistEditorScreen() {
     playlistEditorService
       .loadForEdit(id, userId)
       .then((d) => !cancelled && load(d))
-      .catch((err) => !cancelled && setLoadError({ id, message: err instanceof Error ? err.message : 'No se pudo cargar la rutina.' }));
+      .catch((err) => !cancelled && setLoadError({ id, message: err instanceof Error ? err.message : strings().loadErrors.playlist }));
     return () => {
       cancelled = true;
     };
@@ -82,9 +84,9 @@ export default function PlaylistEditorScreen() {
   // Intercepta atrás, el gesto de volver y cualquier navegación que saque la pantalla del stack
   usePreventRemove(dirty, ({ data }) => {
     if (allowLeave.current) return navigation.dispatch(data.action);
-    confirm('¿Descartar cambios sin guardar?', 'Si sales ahora perderás lo que cambiaste en esta rutina.', {
-      confirmText: 'Descartar',
-      cancelText: 'Seguir editando',
+    confirm(t.editor.discardTitle, t.editor.discardBody, {
+      confirmText: t.editor.discard,
+      cancelText: t.editor.keepEditing,
       destructive: true,
     }).then((discard) => discard && navigation.dispatch(data.action));
   });
@@ -109,10 +111,10 @@ export default function PlaylistEditorScreen() {
   // ─── Acciones ───
   const onRemove = async (block: DraftBlock) => {
     if (needsRemoveConfirmation(block)) {
-      const label = block.kind === 'EXERCISE' ? block.exercise?.name : SPECIAL_BLOCK_LABELS[block.kind];
-      const ok = await confirm(`¿Quitar ${label ?? 'este bloque'}?`, 'Se perderá su configuración.', {
-        confirmText: 'Quitar',
-        cancelText: 'Cancelar',
+      const label = block.kind === 'EXERCISE' ? block.exercise?.name : specialBlockLabel(block.kind);
+      const ok = await confirm(t.editor.removeTitle(label), t.editor.removeBody, {
+        confirmText: t.editor.remove,
+        cancelText: t.common.cancel,
         destructive: true,
       });
       if (!ok) return;
@@ -126,18 +128,18 @@ export default function PlaylistEditorScreen() {
   const onSave = async () => {
     setSubmitted(true);
     if (hasErrors(errors)) {
-      notify('Revisa la rutina', firstError(errors) ?? 'Hay campos incompletos.');
+      notify(t.editor.reviewTitle, firstError(errors) ?? t.editor.incomplete);
       return;
     }
     setSaving(true);
     try {
       const savedId = await playlistEditorService.savePlaylist(draft);
       allowLeave.current = true;
-      notify(draft.id ? 'Cambios guardados' : 'Rutina creada', `"${draft.name.trim()}" ya está en tu biblioteca.`, () =>
+      notify(draft.id ? t.editor.saved : t.editor.created, t.editor.inLibrary(draft.name.trim()), () =>
         router.replace(`/playlist/${savedId}`),
       );
     } catch (err) {
-      notify('No se pudo guardar', err instanceof Error ? err.message : 'Ocurrió un error.');
+      notify(t.editor.couldNotSave, err instanceof Error ? err.message : t.common.genericError);
     } finally {
       setSaving(false);
     }
@@ -173,7 +175,7 @@ export default function PlaylistEditorScreen() {
         {loadError?.id === id ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{loadError.message}</Text>
-            <Button title="Volver" variant="ghost" onPress={goBack} />
+            <Button title={t.common.back} variant="ghost" onPress={goBack} />
           </View>
         ) : (
           <ActivityIndicator color={colors.primary500} />
@@ -191,8 +193,8 @@ export default function PlaylistEditorScreen() {
           <View style={styles.header}>
             <BackButton onPress={goBack} />
             <ScreenTitle
-              title={id ? 'Editar rutina' : 'Nueva rutina'}
-              subtitle="Arma tu playlist: ejercicios, descansos y calentamiento en el orden que quieras."
+              title={id ? t.editor.editRoutine : t.editor.newRoutine}
+              subtitle={t.editor.subtitle}
             />
           </View>
 
@@ -208,17 +210,17 @@ export default function PlaylistEditorScreen() {
           />
 
           <View style={styles.blocksHeader}>
-            <Text style={styles.sectionTitle}>Bloques</Text>
+            <Text style={styles.sectionTitle}>{t.editor.blocks}</Text>
             <Text style={styles.sectionMeta}>
-              {n} {n === 1 ? 'ejercicio' : 'ejercicios'} · {draft.blocks.length} {draft.blocks.length === 1 ? 'bloque' : 'bloques'}
+              {t.editor.blocksMeta(n, draft.blocks.length)}
             </Text>
           </View>
 
           {draft.blocks.length === 0 ? (
             <View style={[styles.empty, !!visibleErrors.general && styles.emptyError]}>
-              <Text style={styles.emptyTitle}>Tu rutina está vacía</Text>
+              <Text style={styles.emptyTitle}>{t.editor.emptyTitle}</Text>
               <Text style={styles.emptyText}>
-                Agrega ejercicios del banco y, si quieres, bloques de calentamiento, descanso, hidratación o estiramiento.
+                {t.editor.emptyBody}
               </Text>
             </View>
           ) : (
@@ -239,7 +241,7 @@ export default function PlaylistEditorScreen() {
 
         {/* Guardar, fijo abajo */}
         <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-          <Button title={id ? 'Guardar cambios' : 'Guardar rutina'} loading={saving} onPress={onSave} />
+          <Button title={id ? t.editor.saveChanges : t.editor.saveRoutine} loading={saving} onPress={onSave} />
         </View>
       </KeyboardAvoidingView>
     </View>

@@ -8,10 +8,12 @@ import { radii, spacing, typography } from '@/theme/tokens';
 
 import { OwnerTag } from './owner-tag';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 type Props = { playlist: PlaylistCardData; owner?: PublicProfile; onPress?: () => void; onPlay?: () => void };
 
 export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
+  const { t } = useI18n();
   const styles = useStyles();
   const cover = playlist.cover_thumb_url ?? playlist.cover_url;
   // Dos botones hermanos (abrir / reproducir): un botón no puede contener otro
@@ -19,7 +21,7 @@ export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={playlist.name ?? 'Playlist'}
+        accessibilityLabel={playlist.name ?? t.common.playlist}
         onPress={onPress}
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
         <View style={styles.thumb}>
@@ -39,7 +41,7 @@ export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Reproducir ${playlist.name}`}
+        accessibilityLabel={t.home.play(playlist.name ?? t.common.playlist)}
         onPress={onPlay}
         hitSlop={8}
         style={({ pressed }) => [styles.play, pressed && styles.pressed]}>

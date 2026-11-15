@@ -6,22 +6,24 @@ import { radii, typography } from '@/theme/tokens';
 
 import { ROUTINE_CARD_WIDTH } from './routine-card';
 import { makeStyles } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export function EmptyRoutineCard({ onPress }: { onPress: () => void }) {
+  const { t } = useI18n();
   const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Crear tu primera rutina"
+      accessibilityLabel={t.home.createFirst}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
       <View style={styles.plus}>
         <Image source={require('@/assets/figma/tab-plus.svg')} style={styles.plusIcon} />
       </View>
       <View style={styles.texts}>
-        <Text style={styles.overline}>EMPIEZA AQUÍ</Text>
-        <Text style={styles.title}>Crea tu primera rutina</Text>
-        <Text style={styles.body}>Arma tu playlist de ejercicios o duplica una de la comunidad.</Text>
+        <Text style={styles.overline}>{t.home.emptyOverline}</Text>
+        <Text style={styles.title}>{t.home.emptyTitle}</Text>
+        <Text style={styles.body}>{t.home.emptyBody}</Text>
       </View>
     </Pressable>
   );

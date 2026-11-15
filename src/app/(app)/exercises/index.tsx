@@ -25,6 +25,7 @@ import {
 } from '@/services/exercise.service';
 import { spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
+import { strings, useI18n } from '@/i18n';
 
 const GAP = 16;
 const MAX_CARD = 200;
@@ -33,6 +34,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 type Results = ExercisePage & { key: string; error: string | null };
 
 export default function ExerciseBankScreen() {
+  const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -96,7 +98,7 @@ export default function ExerciseBankScreen() {
             items: [],
             nextOffset: 0,
             hasMore: false,
-            error: err instanceof Error ? err.message : 'No se pudieron cargar los ejercicios.',
+            error: err instanceof Error ? err.message : strings().loadErrors.exercises,
           }),
       );
     return () => {
@@ -117,7 +119,7 @@ export default function ExerciseBankScreen() {
           : prev,
       );
     } catch (err) {
-      notify('Ups', err instanceof Error ? err.message : 'No se pudieron cargar más ejercicios.');
+      notify(t.common.oops, err instanceof Error ? err.message : t.exercises.loadMoreError);
     } finally {
       setLoadingMore(false);
     }
@@ -133,7 +135,7 @@ export default function ExerciseBankScreen() {
       picked.map(({ id, name, muscle_group, thumbnail_url }) => ({ id, name, muscle_group, thumbnail_url })),
     );
     if (!delivered) {
-      notify('No hay una rutina abierta', 'Abre el editor de rutinas y vuelve a agregar los ejercicios desde ahí.');
+      notify(t.exercises.noRoutineOpen, t.exercises.noRoutineOpenBody);
       return;
     }
     goBack();
@@ -153,17 +155,17 @@ export default function ExerciseBankScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.quickRow}>
         <Chip
-          label="Solo los míos"
+          label={t.exercises.onlyMine}
           active={!!filters.onlyCustom}
           onPress={() => setFilters((f) => ({ ...f, onlyCustom: !f.onlyCustom }))}
         />
-        {hasActiveFilters && <ActionChip label="Limpiar filtros" onPress={clearFilters} />}
+        {hasActiveFilters && <ActionChip label={t.exercises.clearFilters} onPress={clearFilters} />}
       </ScrollView>
       {chips && (
         <>
-          <FilterChips label="GRUPO MUSCULAR" options={chips.muscles} selected={filters.muscle} onChange={(v) => setFilter('muscle', v)} />
-          <FilterChips label="EQUIPAMIENTO" options={chips.equipment} selected={filters.equipment} onChange={(v) => setFilter('equipment', v)} />
-          <FilterChips label="DIFICULTAD" options={chips.difficulties} selected={filters.difficulty} onChange={(v) => setFilter('difficulty', v)} />
+          <FilterChips label={t.exercises.muscleGroup} options={chips.muscles} selected={filters.muscle} onChange={(v) => setFilter('muscle', v)} />
+          <FilterChips label={t.exercises.equipmentTitle} options={chips.equipment} selected={filters.equipment} onChange={(v) => setFilter('equipment', v)} />
+          <FilterChips label={t.exercises.difficultyTitle} options={chips.difficulties} selected={filters.difficulty} onChange={(v) => setFilter('difficulty', v)} />
         </>
       )}
     </View>
@@ -175,17 +177,17 @@ export default function ExerciseBankScreen() {
     ) : current.error ? (
       <View style={styles.message}>
         <Text style={styles.errorText}>{current.error}</Text>
-        <Button title="Reintentar" variant="ghost" onPress={() => setAttempt((a) => a + 1)} />
+        <Button title={t.common.retry} variant="ghost" onPress={() => setAttempt((a) => a + 1)} />
       </View>
     ) : (
       // CU-05, flujo alternativo 1: sin resultados → atajo a crear uno propio
       <View style={styles.message}>
-        <Text style={styles.emptyTitle}>No encontramos ejercicios</Text>
+        <Text style={styles.emptyTitle}>{t.exercises.emptyTitle}</Text>
         <Text style={styles.emptyText}>
-          Prueba con otro nombre o quita algún filtro. Si no existe, puedes crearlo tú.
+          {t.exercises.emptyBody}
         </Text>
         <Button
-          title="Crear ejercicio personalizado"
+          title={t.exercises.createCustom}
           // En modo selección, "Crear" vuelve aquí sin perder lo ya marcado
           onPress={() => router.push(picking ? { pathname: '/exercises/new', params: { mode: 'pick' } } : '/exercises/new')}
         />
@@ -197,11 +199,11 @@ export default function ExerciseBankScreen() {
       <View style={styles.top}>
         <BackButton onPress={goBack} />
         <ScreenTitle
-          title={picking ? 'Agregar ejercicios' : 'Ejercicios'}
+          title={picking ? t.exercises.pickTitle : t.exercises.title}
           subtitle={
             picking
-              ? 'Toca los que quieras sumar a tu rutina. Se agregan en el orden en que los elijas.'
-              : 'Busca en el banco y filtra por músculo, equipo o nivel.'
+              ? t.exercises.pickSubtitle
+              : t.exercises.subtitle
           }
         />
         <SearchBar value={text} onChangeText={setText} />
