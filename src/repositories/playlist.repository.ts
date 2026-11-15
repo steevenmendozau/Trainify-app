@@ -16,6 +16,8 @@ export type SavePlaylistHeader = {
   name: string;
   description: string | null;
   visibility: 'PRIVATE' | 'PUBLIC';
+  /** Portada propia. Omitida: se conserva la que había; null: se quita. */
+  cover_url?: string | null;
 };
 
 /** Bloque que recibe save_playlist. Los campos que no aplican se omiten (undefined no viaja en el JSON). */
@@ -32,8 +34,10 @@ export type SavePlaylistItem = {
 };
 
 // Bloque de la playlist con los datos del ejercicio (si es un bloque EXERCISE)
+const COVER_BUCKET = 'playlist-covers';
+
 const ITEM_SELECT =
-  'id, position, kind, sets, reps, duration_sec, rest_sec, weight_kg, notes, exercise:exercises(id, name, name_es, muscle_group, thumbnail_url, media_url)';
+  'id, position, kind, sets, reps, duration_sec, rest_sec, weight_kg, notes, exercise:exercises(id, name, name_es, muscle_group, thumbnail_url, media_url, media_urls)';
 
 export const playlistRepository = {
   getMyRoutines(limit = 10) {
@@ -93,6 +97,19 @@ export const playlistRepository = {
 
   duplicate(playlistId: string) {
     return supabase.rpc('duplicate_playlist', { p_source_id: playlistId });
+  },
+
+  /** Portada propia de la rutina (playlist_summaries.cover_url ya viene mezclada con la del primer ejercicio). */
+  getOwnCover(playlistId: string) {
+    return supabase.from('playlists').select('cover_url').eq('id', playlistId).maybeSingle();
+  },
+
+  /** Sube a playlist-covers/<userId>/<fileName> y devuelve la URL pública. */
+  async uploadCover(userId: string, fileName: string, body: ArrayBuffer | Blob, contentType: string) {
+    const path = `${userId}/${fileName}`;
+    const { error } = await supabase.storage.from(COVER_BUCKET).upload(path, body, { contentType });
+    if (error) return { data: null, error };
+    return { data: supabase.storage.from(COVER_BUCKET).getPublicUrl(path).data.publicUrl, error: null };
   },
 
   /** Crea o actualiza la rutina completa (cabecera + bloques en este orden) en una transacción. Devuelve el id. */

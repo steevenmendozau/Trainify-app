@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ExerciseDemo, hasPlayableDemo } from '@/components/exercise/exercise-demo';
 import { ProgressCard } from '@/components/exercise/progress-card';
 import { SessionHistory } from '@/components/exercise/session-history';
 import { BackButton } from '@/components/ui/back-button';
@@ -85,10 +86,14 @@ export default function ExerciseDetailScreen() {
     );
   }
 
-  // Portada estática (primera foto) y, al pulsar play, la demostración animada
-  const poster = exercise.media_urls[0] ?? exercise.thumbnail_url ?? exercise.media_url;
-  const canPlay = !!exercise.media_url && exercise.media_url !== poster;
-  const media = playing && canPlay ? exercise.media_url : poster;
+  // Portada estática (primera foto) y, al pulsar play, la demostración (GIF, secuencia o video)
+  const demo = {
+    mediaUrl: exercise.media_url,
+    frames: exercise.media_urls,
+    poster: exercise.media_urls[0] ?? exercise.thumbnail_url ?? null,
+  };
+  const canPlay = hasPlayableDemo(demo);
+  const hasMedia = !!(demo.mediaUrl || demo.poster);
 
   // "Pecho • 4×8 • 80kg" con la última sesión; sin historial, "Pecho • Intermedio"
   const last = history?.data?.sessions[0];
@@ -144,14 +149,8 @@ export default function ExerciseDetailScreen() {
             disabled={!canPlay}
             onPress={() => setPlaying((p) => !p)}
             style={styles.media}>
-            {media ? (
-              <Image
-                source={{ uri: media }}
-                placeholder={exercise.thumbnail_url ? { uri: exercise.thumbnail_url } : undefined}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                transition={150}
-              />
+            {hasMedia ? (
+              <ExerciseDemo {...demo} playing={playing && canPlay} />
             ) : (
               <Image source={require('@/assets/figma/icon-dumbbell.svg')} style={styles.placeholder} tintColor={colors.neutral500} />
             )}

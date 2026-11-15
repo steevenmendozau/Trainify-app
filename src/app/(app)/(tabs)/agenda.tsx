@@ -1,5 +1,6 @@
 // Agenda (RF-14, RF-16; CU-12) — Figma 77:2798. Calendario mensual o semanal con los días
-// entrenados marcados; al tocar un día se ven sus rutinas o se ofrece asignar una.
+// entrenados marcados; al tocar un día se ve cómo te fue (sesiones completadas) y sus rutinas,
+// o se ofrece asignar una. Abajo, el resumen de la semana, las últimas 8 semanas y la racha.
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -7,10 +8,12 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CalendarGrid } from '@/components/calendar/calendar-grid';
+import { DayResult } from '@/components/calendar/day-result';
 import { DayEntryRow } from '@/components/calendar/day-entry-row';
 import { PeriodNav } from '@/components/calendar/period-nav';
 import { ViewToggle, type CalendarView } from '@/components/calendar/view-toggle';
 import { TAB_BAR_HEIGHT } from '@/components/home/tab-bar';
+import { ProgressSummary } from '@/components/progress/progress-summary';
 import { Button } from '@/components/ui/button';
 import { confirm, notify } from '@/lib/notify';
 import {
@@ -26,7 +29,9 @@ import {
   weekdayList,
   type CalendarDays,
   type CalendarEntry,
+  type DayResults,
 } from '@/services/calendar.service';
+import { progressService, type ProgressData } from '@/services/progress.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
 import { strings, useI18n } from '@/i18n';
@@ -46,6 +51,8 @@ export default function AgendaScreen() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [days, setDays] = useState<CalendarDays | null>(null);
+  const [results, setResults] = useState<DayResults>({});
+  const [progress, setProgress] = useState<ProgressData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
@@ -64,7 +71,15 @@ export default function AgendaScreen() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      setDays(await calendarService.load(from, to));
+      const [nextDays, nextResults, nextProgress] = await Promise.all([
+        calendarService.load(from, to),
+        calendarService.results(from, to),
+        // El resumen es un extra: si falla, la agenda se muestra igual
+        progressService.load().catch(() => null),
+      ]);
+      setDays(nextDays);
+      setResults(nextResults);
+      setProgress(nextProgress);
     } catch (err) {
       setError(err instanceof Error ? err.message : strings().agenda.loadError);
     }
@@ -123,7 +138,9 @@ export default function AgendaScreen() {
 
   const assign = () => router.push({ pathname: '/agenda/assign', params: { date: selected } });
 
-  const entries = days?.[selected] ?? [];
+  const dayResults = results[selected] ?? [];
+  // Los entrenamientos sin planificar ya salen en "Cómo te fue": no se repiten en la lista
+  const entries = (days?.[selected] ?? []).filter((e) => !(e.kind === 'UNSCHEDULED' && dayResults.length > 0));
   const isPast = selected < today;
 
   return (
@@ -175,8 +192,14 @@ export default function AgendaScreen() {
             </View>
           )}
 
+          {dayResults.length > 0 && (
+            <DayResult results={dayResults} onOpen={(sessionId) => router.push(`/summary/${sessionId}`)} />
+          )}
+
           {days &&
-            (entries.length === 0 ? (
+            (entries.length === 0 && dayResults.length > 0 ? (
+              !isPast && <Button title={t.agenda.assignAnother} variant="ghost" onPress={assign} />
+            ) : entries.length === 0 ? (
               <View style={styles.empty}>
                 <Text style={styles.emptyTitle}>{isPast ? t.agenda.noneTrained : t.agenda.noneScheduled}</Text>
                 {!isPast && <Text style={styles.emptyBody}>{t.agenda.assignHint}</Text>}
@@ -202,6 +225,13 @@ export default function AgendaScreen() {
               </View>
             ))}
         </View>
+
+        {progress && (
+          <View style={styles.progress}>
+            <Text style={styles.dayTitle}>{t.agenda.yourProgress}</Text>
+            <ProgressSummary data={progress} />
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -243,4 +273,5 @@ const useStyles = makeStyles((colors) => ({
   emptyTitle: { ...typography.bodyMdBold, color: colors.neutral100 },
   emptyBody: { ...typography.bodyMdRegular, color: colors.neutral400, marginBottom: 6 },
   list: { gap: 10 },
+  progress: { marginTop: 32, paddingHorizontal: spacing.screenX, gap: 14 },
 }));

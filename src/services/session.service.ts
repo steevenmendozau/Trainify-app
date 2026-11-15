@@ -1,11 +1,14 @@
 // WorkoutSessionService — lógica del modo reproducción (patrón State del SRS §7.5).
 // Prepara los ejercicios con sus series planificadas, los valores de la sesión anterior,
 // el descanso sugerido y la sugerencia de carga; registra cada serie y cierra la sesión.
+import { randomUUID } from 'expo-crypto';
+
 import { playlistRepository } from '@/repositories/playlist.repository';
 import { sessionRepository, type SessionSummary } from '@/repositories/session.repository';
+import { exerciseService } from '@/services/exercise.service';
 import type { PlaylistBlock } from '@/services/playlist-detail.service';
 import { unwrap } from '@/lib/unwrap';
-import { localizeBlocks, strings } from '@/i18n';
+import { currentLanguage, localizeBlocks, strings } from '@/i18n';
 
 export type PlannedSet = {
   setNumber: number;
@@ -34,7 +37,10 @@ export type SessionExercise = {
   exerciseId: string;
   name: string;
   muscleGroup: string;
+  /** Demostración (GIF, video o, si es null, la secuencia de frames) — ver ExerciseDemo */
   mediaUrl: string | null;
+  frames: string[];
+  poster: string | null;
   restSec: number;
   /** Descanso que suele tomar el usuario en este ejercicio (RF-22) */
   suggestedRestSec: number | null;
@@ -52,15 +58,48 @@ export type ActiveSession = {
 // Valoración de esfuerzo percibido al terminar (RF-25)
 export const RPE_NOTE_MAX = 280;
 
-// Límite superior de cada etiqueta de esfuerzo (t.session.rpeLabels, en el mismo orden)
-const RPE_LIMITS = [2, 4, 6, 8, 9, 10];
+// Escala de sensación que ve el usuario. Cada nivel se guarda como un RPE de 1 a 10 porque
+// suggest_load lo promedia: hasta 7 sube la carga, desde 9 la baja. Exigente (7) es el último
+// nivel que todavía permite subir y Al límite (10) siempre pide bajar.
+export const FEELINGS = [
+  { key: 'veryEasy', rpe: 3 },
+  { key: 'easy', rpe: 5 },
+  { key: 'challenging', rpe: 7 },
+  { key: 'veryHard', rpe: 8 },
+  { key: 'max', rpe: 10 },
+] as const;
 
-export const rpeLabel = (rpe: number) => {
-  const i = RPE_LIMITS.findIndex((max) => rpe <= max);
-  return i < 0 ? '' : strings().session.rpeLabels[i]!;
-};
+export type FeelingKey = (typeof FEELINGS)[number]['key'];
+
+/** Sensación de un RPE guardado: el nivel más bajo que lo cubre (también sirve para las valoraciones viejas de 1 a 10). */
+export const feelingForRpe = (rpe: number): FeelingKey => (FEELINGS.find((f) => rpe <= f.rpe) ?? FEELINGS.at(-1)!).key;
 
 export type SessionFeedback = { rpe: number; note: string };
+
+type SummaryRecord = {
+  exercise_id: string;
+  exercise: string;
+  exercise_es?: string | null;
+  weight_kg: number;
+  previous_kg: number | null;
+  delta_kg: number;
+};
+
+/** Lo que muestra la tarjeta de "Compartir logro" (Figma 210:725). */
+export type Achievement = {
+  playlistName: string;
+  startedAt: string | null;
+  minutes: number;
+  sets: number;
+  /** "7.6t" o "540kg", como en el resumen */
+  volume: string;
+  /** Mayor mejora de la sesión; null si no hubo récord */
+  record: { exercise: string; weightKg: number; deltaKg: number } | null;
+  /** Mejor peso del ejercicio del récord en sus últimas sesiones, de la más vieja a la más nueva */
+  chart: number[];
+};
+
+export const formatVolume = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(1)}t` : `${Math.round(kg)}kg`);
 
 /** Motivo de suggest_load (reason_code) → frase en el idioma activo */
 function suggestionReason(code: string) {
@@ -101,9 +140,7 @@ export const sessionService = {
     if (!summary) throw new Error(strings().session.errors.notFound);
 
     const existing = unwrap(await sessionRepository.findInProgress(playlistId), 'findSession');
-    const sessionId =
-      existing?.id ??
-      unwrap(await sessionRepository.start(playlistId, globalThis.crypto.randomUUID()), 'startSession');
+    const sessionId = existing?.id ?? unwrap(await sessionRepository.start(playlistId, randomUUID()), 'startSession');
 
     const [blocks, logs, rests] = await Promise.all([
       playlistRepository.getItems(playlistId).then((r) => localizeBlocks(unwrap(r, 'exercises') ?? [])),
@@ -111,16 +148,15 @@ export const sessionService = {
       sessionRepository.adaptiveRest(playlistId).then((r) => unwrap(r, 'rest') ?? []),
     ]);
 
-    const exerciseBlocks = blocks.filter((b): b is PlaylistBlock & { exercise: NonNullable<PlaylistBlock['exercise']> } =>
-      Boolean(b.kind === 'EXERCISE' && b.exercise),
+    const exerciseBlocks = blocks.filter(
+      (b): b is PlaylistBlock & { exercise: NonNullable<PlaylistBlock['exercise']> } =>
+        Boolean(b.kind === 'EXERCISE' && b.exercise),
     );
 
     // Valores de la sesión anterior y sugerencia de carga, un pedido de cada uno por ejercicio (en paralelo)
     const exerciseIds = [...new Set(exerciseBlocks.map((b) => b.exercise.id))];
     const [previousRows, suggestions] = await Promise.all([
-      Promise.all(
-        exerciseIds.map(async (id) => unwrap(await sessionRepository.previousSets(id), 'history') ?? []),
-      ),
+      Promise.all(exerciseIds.map(async (id) => unwrap(await sessionRepository.previousSets(id), 'history') ?? [])),
       Promise.all(exerciseIds.map(loadSuggestion)),
     ]);
     const previousByExercise = Object.fromEntries(exerciseIds.map((id, i) => [id, previousRows[i]]));
@@ -134,7 +170,9 @@ export const sessionService = {
         exerciseId: b.exercise.id,
         name: b.exercise.name,
         muscleGroup: b.exercise.muscle_group,
-        mediaUrl: b.exercise.media_url ?? b.exercise.thumbnail_url,
+        mediaUrl: b.exercise.media_url,
+        frames: b.exercise.media_urls ?? [],
+        poster: b.exercise.thumbnail_url ?? b.exercise.media_urls?.[0] ?? null,
         restSec: b.rest_sec ?? 60,
         suggestedRestSec: rest?.suggested_rest_sec ?? null,
         suggestion: suggestionByExercise[b.exercise.id] ?? null,
@@ -144,11 +182,20 @@ export const sessionService = {
           const prev = previous.find((p) => p.set_number === setNumber) ?? previous.at(-1);
           return {
             setNumber,
-            weightKg: logged?.weight_kg != null ? Number(logged.weight_kg) : (b.weight_kg != null ? Number(b.weight_kg) : (prev?.weight_kg != null ? Number(prev.weight_kg) : null)),
+            weightKg:
+              logged?.weight_kg != null
+                ? Number(logged.weight_kg)
+                : b.weight_kg != null
+                  ? Number(b.weight_kg)
+                  : prev?.weight_kg != null
+                    ? Number(prev.weight_kg)
+                    : null,
             reps: logged?.reps_done ?? b.reps ?? prev?.reps_done ?? null,
             durationSec: b.duration_sec,
             done: !!logged,
-            previous: prev ? { weightKg: prev.weight_kg != null ? Number(prev.weight_kg) : null, reps: prev.reps_done } : null,
+            previous: prev
+              ? { weightKg: prev.weight_kg != null ? Number(prev.weight_kg) : null, reps: prev.reps_done }
+              : null,
           };
         }),
       };
@@ -196,5 +243,36 @@ export const sessionService = {
   async summary(sessionId: string): Promise<SessionSummary> {
     const rows = unwrap(await sessionRepository.summary(sessionId), 'summary') ?? [];
     return rows[0] ?? { duration_sec: 0, total_sets: 0, volume_kg: 0, records: [] };
+  },
+
+  async achievement(sessionId: string, userId: string): Promise<Achievement> {
+    const [summary, session] = await Promise.all([
+      this.summary(sessionId),
+      sessionRepository.getById(sessionId).then((r) => unwrap(r, 'summary')),
+    ]);
+    const top = ((summary.records as SummaryRecord[] | null) ?? [])[0];
+    // La gráfica es opcional: si falla el historial, la tarjeta se muestra igual sin ella
+    const chart = top
+      ? await exerciseService
+          .getExerciseProgress(userId, top.exercise_id)
+          .then((p) => p.chart)
+          .catch(() => [])
+      : [];
+
+    return {
+      playlistName: session?.playlist_name ?? strings().session.workout,
+      startedAt: session?.started_at ?? null,
+      minutes: Math.max(1, Math.round(summary.duration_sec / 60)),
+      sets: summary.total_sets,
+      volume: formatVolume(Number(summary.volume_kg)),
+      record: top
+        ? {
+            exercise: currentLanguage() === 'es' ? (top.exercise_es ?? top.exercise) : top.exercise,
+            weightKg: Number(top.weight_kg),
+            deltaKg: Number(top.delta_kg),
+          }
+        : null,
+      chart,
+    };
   },
 };

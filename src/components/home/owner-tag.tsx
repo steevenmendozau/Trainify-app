@@ -22,5 +22,5 @@ export function OwnerTag({ owner }: { owner?: PublicProfile }) {
 
 const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  handle: { ...typography.meta, color: colors.neutral500, flexShrink: 1 },
+  handle: { ...typography.meta, color: colors.neutral400, flexShrink: 1 },
 }));

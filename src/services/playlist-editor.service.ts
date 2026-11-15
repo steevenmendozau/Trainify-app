@@ -7,6 +7,7 @@ import {
   type SavePlaylistHeader,
   type SavePlaylistItem,
 } from '@/repositories/playlist.repository';
+import type { PickedImage } from '@/lib/pick-image';
 import type { PlaylistBlock } from '@/services/playlist-detail.service';
 import { localizeBlocks, strings } from '@/i18n';
 import type { Strings } from '@/i18n/es';
@@ -49,6 +50,10 @@ export type PlaylistDraft = {
   name: string;
   description: string;
   visibility: Visibility;
+  /** Portada propia ya guardada; null = se usa la foto del primer ejercicio */
+  coverUrl: string | null;
+  /** Imagen elegida y todavía sin subir: se sube al guardar */
+  coverFile: PickedImage | null;
   /** El orden del arreglo es el orden de la rutina */
   blocks: DraftBlock[];
 };
@@ -97,7 +102,7 @@ const isSpecial = (kind: string): kind is SpecialKind => (SPECIAL_KINDS as strin
 // ─── Construcción del borrador ────────────────────────────────────────────────
 
 export function emptyDraft(): PlaylistDraft {
-  return { name: '', description: '', visibility: 'PRIVATE', blocks: [] };
+  return { name: '', description: '', visibility: 'PRIVATE', coverUrl: null, coverFile: null, blocks: [] };
 }
 
 export function makeExerciseBlock(exercise: EditorExercise): DraftExercise {
@@ -126,7 +131,7 @@ export function toggleMode(block: DraftExercise): DraftExercise {
 }
 
 /** Convierte la rutina leída de la base en un borrador editable. */
-export function fromLoaded(summary: PlaylistSummary, items: PlaylistBlock[]): PlaylistDraft {
+export function fromLoaded(summary: PlaylistSummary, items: PlaylistBlock[], coverUrl: string | null = null): PlaylistDraft {
   const blocks: DraftBlock[] = [];
   for (const item of items) {
     if (item.kind === 'EXERCISE') {
@@ -160,6 +165,8 @@ export function fromLoaded(summary: PlaylistSummary, items: PlaylistBlock[]): Pl
     name: summary.name ?? '',
     description: summary.description ?? '',
     visibility: summary.visibility === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE',
+    coverUrl,
+    coverFile: null,
     blocks,
   };
 }
@@ -281,12 +288,24 @@ function toSaveHeader(draft: PlaylistDraft): SavePlaylistHeader {
     name: draft.name.trim(),
     description: draft.description.trim() || null,
     visibility: draft.visibility,
+    cover_url: draft.coverUrl,
   };
+}
+
+// Mismo límite y formatos que el bucket playlist-covers
+const COVER_MAX_BYTES = 2 * 1024 * 1024;
+const COVER_EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+/** Mensaje de error de la portada elegida, o undefined si sirve. */
+export function validateCover(cover: PickedImage): string | undefined {
+  if (!COVER_EXTENSIONS[cover.file.mimeType]) return strings().editor.coverType;
+  if (cover.file.size > COVER_MAX_BYTES) return strings().editor.coverSize;
+  return undefined;
 }
 
 /** Huella de lo que se guardaría: si cambia respecto de la inicial, hay cambios sin guardar. */
 export function draftSnapshot(draft: PlaylistDraft) {
-  return JSON.stringify({ header: toSaveHeader(draft), items: toSaveItems(draft) });
+  return JSON.stringify({ header: toSaveHeader(draft), newCover: draft.coverFile?.uri ?? null, items: toSaveItems(draft) });
 }
 
 // ─── Acceso a datos ───────────────────────────────────────────────────────────
@@ -307,25 +326,38 @@ function saveErrorMessage(error: { code?: string; message: string }) {
 export const playlistEditorService = {
   /** Rutina propia lista para editar. Lanza Error si no existe o es de otra persona. */
   async loadForEdit(playlistId: string, userId: string): Promise<PlaylistDraft> {
-    const [summaryRes, itemsRes] = await Promise.all([
+    const [summaryRes, itemsRes, coverRes] = await Promise.all([
       playlistRepository.getSummary(playlistId),
       playlistRepository.getItems(playlistId),
+      playlistRepository.getOwnCover(playlistId),
     ]);
-    if (summaryRes.error || itemsRes.error) throw new Error(strings().loadErrors.playlist);
+    if (summaryRes.error || itemsRes.error || coverRes.error) throw new Error(strings().loadErrors.playlist);
     const summary = summaryRes.data;
     if (!summary) throw new Error(strings().editor.saveErrors.notFound);
     if (summary.owner_id !== userId) {
       throw new Error(strings().editor.saveErrors.notOwner);
     }
-    return fromLoaded(summary, localizeBlocks(itemsRes.data ?? []));
+    return fromLoaded(summary, localizeBlocks(itemsRes.data ?? []), coverRes.data?.cover_url ?? null);
   },
 
-  /** Valida, guarda cabecera y bloques en una transacción y devuelve el id de la rutina. */
-  async savePlaylist(draft: PlaylistDraft): Promise<string> {
+  /** Valida, sube la portada nueva (si hay), guarda cabecera y bloques en una transacción y devuelve el id. */
+  async savePlaylist(draft: PlaylistDraft, userId: string): Promise<string> {
     const errors = validateDraft(draft);
     if (hasErrors(errors)) throw new Error(firstError(errors));
 
-    const { data, error } = await playlistRepository.savePlaylist(toSaveHeader(draft), toSaveItems(draft));
+    const header = toSaveHeader(draft);
+    if (draft.coverFile) {
+      const coverError = validateCover(draft.coverFile);
+      if (coverError) throw new Error(coverError);
+      const { file } = draft.coverFile;
+      // Nombre único: Storage cachea un año, nunca se sobrescribe un archivo
+      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${COVER_EXTENSIONS[file.mimeType]}`;
+      const upload = await playlistRepository.uploadCover(userId, fileName, file.body, file.mimeType);
+      if (upload.error || !upload.data) throw new Error(strings().editor.saveErrors.coverUpload);
+      header.cover_url = upload.data;
+    }
+
+    const { data, error } = await playlistRepository.savePlaylist(header, toSaveItems(draft));
     if (error || !data) throw new Error(error ? saveErrorMessage(error) : strings().editor.saveErrors.generic);
     return data;
   },

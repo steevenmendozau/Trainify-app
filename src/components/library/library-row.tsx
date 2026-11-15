@@ -42,7 +42,7 @@ export function LibraryRow({ item, onPress }: { item: LibraryItem; onPress: () =
         <View style={styles.metaRow}>
           <Image source={require('@/assets/figma/icon-clock.svg')} style={styles.clock} tintColor={colors.neutral500} />
           <Text style={styles.meta} numberOfLines={1}>
-            {item.estMinutes} min · {item.exerciseCount} {item.exerciseCount === 1 ? 'ejercicio' : 'ejercicios'}
+            {item.estMinutes} min · {t.common.exercises(item.exerciseCount)}
             {!!item.note && <Text style={inProgress ? styles.noteActive : undefined}> · {item.note}</Text>}
           </Text>
         </View>

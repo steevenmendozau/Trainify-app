@@ -50,7 +50,7 @@ export function AuthScreen({ children, footer, showBack = true, onBack, progress
             { paddingTop: insets.top + 16, paddingBottom: Math.max(insets.bottom, 16) + 8 },
           ]}>
           <View style={styles.header}>
-            {showBack && <BackButton onPress={onBack} />}
+            {showBack && <BackButton onPress={onBack} size={progress ? 'lg' : 'md'} />}
             {progress && <ProgressBar {...progress} />}
           </View>
           <View style={{ marginTop: bodyOffset }}>{children}</View>
@@ -67,7 +67,7 @@ const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   glow: { position: 'absolute', top: 0, left: 0, right: 0, height: 362, opacity: 0.18 },
   content: { flexGrow: 1, paddingHorizontal: spacing.screenX },
-  header: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  header: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 16 },
   spacer: { flexGrow: 1, minHeight: 32 },
   footer: { gap: 33, alignItems: 'center' },
 }));

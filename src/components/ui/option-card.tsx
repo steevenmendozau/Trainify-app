@@ -1,6 +1,7 @@
 // Tarjeta seleccionable del onboarding (Figma 127:696, "Background+Border").
 //   normal:  fondo Neutral/800, borde 7 % blanco, texto Neutral/100
-//   activa:  fondo Primary/100, texto Neutral/900, check rojo de 22 px a la derecha
+//   activa:  fondo Primary/100, borde Primary/500, texto Neutral/900, check rojo de 22 px a la derecha
+//            (el borde no está en Figma: sin él, en el tema claro la opción elegida se confundía con el fondo)
 import { Image } from 'expo-image';
 import { Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -50,7 +51,7 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  cardActive: { backgroundColor: colors.primary100, borderColor: 'transparent' },
+  cardActive: { backgroundColor: colors.primary100, borderColor: colors.primary500 },
   pressed: { opacity: 0.85 },
   texts: { paddingRight: 30, gap: 4 },
   label: { ...typography.bodyMdBold, color: colors.neutral100 },

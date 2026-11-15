@@ -13,7 +13,8 @@ export const darkColors = {
   neutral100: '#F4F4F5', // títulos y texto principal
   neutral200: '#E6E6E6', // Neutral/200
   neutral400: '#A5A5A5', // Neutral/400 — subtítulos
-  neutral500: '#575757', // Neutral/500 — placeholders
+  // Figma usa #575757, pero sobre el fondo #050505 da 2,9:1 y no se lee: se aclara a 5,6:1 (WCAG AA)
+  neutral500: '#8A8A8A', // Neutral/500 — placeholders y textos secundarios
   neutral700: '#292929', // Neutral/700 — botones dentro de tarjetas
   neutral800: '#1A1A1A', // Neutral/800 — campos y tarjetas
   neutral900: '#050505', // Neutral/900 — fondo
@@ -30,23 +31,27 @@ export const darkColors = {
   onPrimarySoft: '#050505',
   /** Fondo translúcido para tapar contenido detrás (modales, barras flotantes) */
   scrim: 'rgba(5,5,5,0.85)',
+  /** Barra de pestañas flotante: un gris más claro que las tarjetas para que se despegue del fondo */
+  tabBar: '#242424',
+  tabBarBorder: 'rgba(255,255,255,0.16)',
 };
 
 export type Palette = typeof darkColors;
 
+// Grises neutros de la escala Gray de Figma (Style Guide → Colores), sin tinte azul.
 export const lightColors: Palette = {
   primary500: '#FF144E',
   primary300: '#D90F42', // el rosa claro no se lee sobre blanco: se oscurece
-  primary100: '#FFE3E8',
-  neutral50: '#0E0E10',
-  neutral100: '#141416',
-  neutral200: '#3A3A3E',
-  neutral400: '#5E5E64',
-  neutral500: '#8E8E94',
-  neutral700: '#E6E6EA',
+  primary100: '#FFEFF0', // Red/100, igual que en el tema oscuro
+  neutral50: '#050505', // Gray/900
+  neutral100: '#1A1A1A', // Gray/800
+  neutral200: '#434343', // Gray/600
+  neutral400: '#575757', // Gray/500
+  neutral500: '#8A8A8A', // entre Gray/500 y Gray/400: Gray/400 no se lee sobre blanco
+  neutral700: '#E6E6E6', // Gray/200
   neutral800: '#FFFFFF',
-  neutral900: '#F4F4F6',
-  white: '#1E1E21',
+  neutral900: '#F5F5F5', // Gray/100 — fondo
+  white: '#1A1A1A',
   glow: '#FF8A80',
   borderSubtle: 'rgba(0,0,0,0.08)',
   borderSocial: 'rgba(0,0,0,0.12)',
@@ -54,7 +59,9 @@ export const lightColors: Palette = {
   onPrimary: '#FAFAFA',
   onMedia: '#FAFAFA',
   onPrimarySoft: '#050505',
-  scrim: 'rgba(244,244,246,0.9)',
+  scrim: 'rgba(245,245,245,0.9)',
+  tabBar: '#FFFFFF',
+  tabBarBorder: 'rgba(0,0,0,0.08)',
 };
 
 // Nombres de familia tal como se registran en useFonts (src/app/_layout.tsx)

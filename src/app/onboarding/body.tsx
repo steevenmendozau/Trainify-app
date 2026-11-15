@@ -128,7 +128,7 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.borderSubtle,
     alignItems: 'center',
   },
-  chipActive: { backgroundColor: colors.primary100, borderColor: 'transparent' },
+  chipActive: { backgroundColor: colors.primary100, borderColor: colors.primary500 },
   pressed: { opacity: 0.85 },
   chipText: { ...typography.bodyMdBold, color: colors.neutral100 },
   chipTextActive: { color: colors.onPrimarySoft },

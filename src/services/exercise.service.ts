@@ -41,6 +41,18 @@ export type ExerciseMediaFile = {
   size: number;
 };
 
+/**
+ * Demostración de un ejercicio propio:
+ *   image    → una foto o GIF (media_url)
+ *   sequence → 2 a 10 fotos que la app reproduce en orden como un GIF (media_urls)
+ *   video    → MP4/MOV de hasta 15 s que se reproduce en bucle y sin sonido (media_url),
+ *              con una miniatura del primer cuadro para las tarjetas (thumbnail_url)
+ */
+export type ExerciseMediaInput =
+  | { kind: 'image'; file: ExerciseMediaFile }
+  | { kind: 'sequence'; files: ExerciseMediaFile[] }
+  | { kind: 'video'; file: ExerciseMediaFile; durationSec: number | null; thumbnail: ExerciseMediaFile | null };
+
 export type CustomExerciseInput = {
   name: string;
   description?: string;
@@ -77,12 +89,42 @@ export const PAGE_SIZE = 20;
 const CHART_SESSIONS = 10;
 const HISTORY_SESSIONS = 3;
 const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
+export const MAX_VIDEO_SECONDS = 15;
+export const SEQUENCE_MIN = 2;
+export const SEQUENCE_MAX = 10;
 const MEDIA_EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
   'image/gif': 'gif',
   'image/jpeg': 'jpg',
   'image/png': 'png',
 };
+const VIDEO_EXTENSIONS: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov' };
+
+function imageError(file: ExerciseMediaFile) {
+  if (!MEDIA_EXTENSIONS[file.mimeType]) return strings().exercises.errors.mediaType;
+  if (file.size > MAX_MEDIA_BYTES) return strings().exercises.errors.mediaSize;
+  return undefined;
+}
+
+function mediaError(media: ExerciseMediaInput): string | undefined {
+  const e = strings().exercises.errors;
+  switch (media.kind) {
+    case 'image':
+      return imageError(media.file);
+    case 'sequence':
+      if (media.files.length < SEQUENCE_MIN || media.files.length > SEQUENCE_MAX) return e.sequenceCount;
+      return media.files.map(imageError).find(Boolean);
+    case 'video':
+      if (!VIDEO_EXTENSIONS[media.file.mimeType]) return e.videoType;
+      if (media.file.size > MAX_VIDEO_BYTES) return e.videoSize;
+      // Medio segundo de margen: los videos recortados a 15 s a veces miden 15.03
+      if (media.durationSec != null && media.durationSec > MAX_VIDEO_SECONDS + 0.5) return e.videoDuration;
+      return undefined;
+  }
+}
+
+const uniqueBase = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const difficultyLabels = () => strings().exercises.difficulty;
 export const equipmentLabels = () => strings().exercises.equipment;
@@ -113,15 +155,15 @@ function toCard(e: RawExercise): ExerciseCard {
 }
 
 /** Valida el formulario de ejercicio propio. Objeto vacío = todo bien. */
-export function validateCustomExercise(input: CustomExerciseInput, file?: ExerciseMediaFile): CustomExerciseErrors {
+export function validateCustomExercise(input: CustomExerciseInput, media?: ExerciseMediaInput | null): CustomExerciseErrors {
   const errors: CustomExerciseErrors = {};
   if (!input.name.trim()) errors.name = strings().exercises.errors.nameRequired;
   else if (input.name.trim().length > 80) errors.name = strings().exercises.errors.nameTooLong;
   if (!input.muscle_group) errors.muscle_group = strings().exercises.errors.muscleRequired;
   else if (!(input.muscle_group in muscleLabels())) errors.muscle_group = strings().exercises.errors.muscleInvalid;
   if (input.difficulty && !difficultyLabels()[input.difficulty]) errors.difficulty = strings().exercises.errors.difficultyInvalid;
-  if (file && !MEDIA_EXTENSIONS[file.mimeType]) errors.media = strings().exercises.errors.mediaType;
-  else if (file && file.size > MAX_MEDIA_BYTES) errors.media = strings().exercises.errors.mediaSize;
+  const media_ = media ? mediaError(media) : undefined;
+  if (media_) errors.media = media_;
   return errors;
 }
 
@@ -231,19 +273,38 @@ export const exerciseService = {
     };
   },
 
-  /** Valida, sube la imagen (si hay) y crea el ejercicio. Devuelve el ejercicio creado (con su id). */
-  async createCustomExercise(userId: string, input: CustomExerciseInput, file?: ExerciseMediaFile) {
-    const firstError = Object.values(validateCustomExercise(input, file))[0];
+  /** Valida, sube la demostración (si hay) y crea el ejercicio. Devuelve el ejercicio creado (con su id). */
+  async createCustomExercise(userId: string, input: CustomExerciseInput, media?: ExerciseMediaInput | null) {
+    const firstError = Object.values(validateCustomExercise(input, media))[0];
     if (firstError) throw new Error(firstError);
     const name = input.name.trim();
 
-    let mediaUrl: string | null = null;
-    if (file) {
-      // Nombre único: Storage cachea un año, nunca se sobrescribe un archivo
-      const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${MEDIA_EXTENSIONS[file.mimeType]}`;
+    // Nombre único: Storage cachea un año, nunca se sobrescribe un archivo
+    const upload = async (file: ExerciseMediaFile, fileName: string) => {
       const { data, error } = await exerciseRepository.uploadMedia(userId, fileName, file.body, file.mimeType);
       if (error || !data) throw new Error(strings().exercises.errors.upload);
-      mediaUrl = data.publicUrl;
+      return data.publicUrl;
+    };
+
+    let mediaUrl: string | null = null;
+    let mediaUrls: string[] = [];
+    let thumbnailUrl: string | null = null;
+    if (media?.kind === 'image') {
+      mediaUrl = thumbnailUrl = await upload(media.file, `${uniqueBase()}.${MEDIA_EXTENSIONS[media.file.mimeType]}`);
+    } else if (media?.kind === 'sequence') {
+      // En orden, para que los nombres (…-0, …-1) sigan la secuencia aunque alguien los liste en Storage
+      const base = uniqueBase();
+      for (const [i, file] of media.files.entries()) {
+        mediaUrls.push(await upload(file, `${base}-${i}.${MEDIA_EXTENSIONS[file.mimeType]}`));
+      }
+      thumbnailUrl = mediaUrls[0] ?? null;
+    } else if (media?.kind === 'video') {
+      const base = uniqueBase();
+      mediaUrl = await upload(media.file, `${base}.${VIDEO_EXTENSIONS[media.file.mimeType]}`);
+      if (media.thumbnail) {
+        thumbnailUrl = await upload(media.thumbnail, `${base}-thumb.jpg`);
+        mediaUrls = [thumbnailUrl];
+      }
     }
 
     const { data, error } = await exerciseRepository.create(userId, {
@@ -253,7 +314,8 @@ export const exerciseService = {
       equipment: clean(input.equipment) ?? null,
       difficulty: input.difficulty,
       media_url: mediaUrl,
-      thumbnail_url: mediaUrl,
+      media_urls: mediaUrls,
+      thumbnail_url: thumbnailUrl,
     });
     if (error || !data) throw new Error(strings().exercises.errors.create);
     return toCard(data);

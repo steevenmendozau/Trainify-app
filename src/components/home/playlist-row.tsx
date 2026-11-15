@@ -33,7 +33,7 @@ export function PlaylistRow({ playlist, owner, onPress, onPlay }: Props) {
               {playlist.name}
             </Text>
             <Text style={styles.meta} numberOfLines={1}>
-              {playlist.est_minutes} min · {playlist.exercise_count} ejercicios
+              {playlist.est_minutes} min · {t.common.exercises(playlist.exercise_count ?? 0)}
             </Text>
           </View>
           <OwnerTag owner={owner} />

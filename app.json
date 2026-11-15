@@ -43,7 +43,17 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Trainify guarda en tus fotos la imagen de los logros que compartes.",
+          "savePhotosPermission": "Trainify guarda en tus fotos la imagen de los logros que compartes.",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

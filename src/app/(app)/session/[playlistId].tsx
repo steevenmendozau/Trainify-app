@@ -6,11 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ExerciseDemo } from '@/components/exercise/exercise-demo';
 import { SegmentedProgress } from '@/components/session/segmented-progress';
 import { LoadSuggestionCard } from '@/components/session/load-suggestion-card';
 import { useAuth } from '@/providers/auth-provider';
 import { RpeSheet } from '@/components/session/rpe-sheet';
-import { SetRow } from '@/components/session/set-row';
+import { SetRow, SetRowHeader } from '@/components/session/set-row';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { muscleLabel } from '@/lib/labels';
@@ -138,6 +139,21 @@ export default function SessionScreen() {
     );
   };
 
+  // Quita una serie pendiente del ejercicio actual. No se renumeran las demás: el número de serie
+  // es la clave con la que se guarda cada serie completada en session_set_logs.
+  const deleteSet = (setNumber: number) => {
+    setSession((s) =>
+      !s
+        ? s
+        : {
+            ...s,
+            exercises: s.exercises.map((e, i) =>
+              i !== index ? e : { ...e, sets: e.sets.filter((set) => set.setNumber !== setNumber) },
+            ),
+          },
+    );
+  };
+
   const onFinish = async (feedback?: SessionFeedback) => {
     if (!session) return;
     setFinishing(true);
@@ -226,27 +242,30 @@ export default function SessionScreen() {
           />
         )}
 
-        {/* Demostración del ejercicio (WebP animado del banco) */}
+        {/* Demostración: WebP animado del banco, o la foto, secuencia o video de un ejercicio propio */}
         <View style={styles.media}>
-          {exercise.mediaUrl && (
-            <Image source={{ uri: exercise.mediaUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          )}
+          <ExerciseDemo
+            key={exercise.itemId}
+            mediaUrl={exercise.mediaUrl}
+            frames={exercise.frames}
+            poster={exercise.poster}
+            playing
+          />
         </View>
 
         <View style={styles.table}>
-          <View style={styles.tableHeader}>
-            <Text style={[styles.columnLabel, styles.colSet]}>{t.session.set}</Text>
-            <Text style={[styles.columnLabel, styles.colWeight]}>{t.session.weight}</Text>
-            <Text style={[styles.columnLabel, styles.colReps]}>{t.session.reps}</Text>
-          </View>
+          <SetRowHeader set={t.session.set} weight={t.session.weight} reps={t.session.reps} />
 
-          {exercise.sets.map((set) => (
+          {exercise.sets.map((set, i) => (
             <SetRow
               key={set.setNumber}
               set={set}
+              position={i + 1}
               busy={busySet === set.setNumber}
               onChange={(patch) => updateSet(set.setNumber, patch)}
               onToggleDone={() => onToggleDone(set)}
+              showPrevious={exercise.sets.some((s) => s.previous != null)}
+              onDelete={exercise.sets.length > 1 ? () => deleteSet(set.setNumber) : undefined}
             />
           ))}
 
@@ -261,7 +280,7 @@ export default function SessionScreen() {
 
           {exercise.suggestedRestSec != null && (
             <Text style={styles.restHint}>
-              Sueles descansar {exercise.suggestedRestSec}s en este ejercicio (planificado: {exercise.restSec}s)
+              {t.session.usualRest(exercise.suggestedRestSec, exercise.restSec)}
             </Text>
           )}
         </View>
@@ -341,11 +360,6 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: '#FAFAFA',
   },
   table: { gap: 12 },
-  tableHeader: { flexDirection: 'row' },
-  columnLabel: { ...typography.bodySmMedium, fontSize: 12, letterSpacing: 0.24, color: colors.neutral500 },
-  colSet: { width: 44 },
-  colWeight: { width: 125 },
-  colReps: { flex: 1 },
   addSet: {
     height: 44,
     borderRadius: radii.sm,

@@ -1,6 +1,9 @@
 // Tarjeta de playlist del Home.
-//   variant="square" → categoría (Figma 210:364): 160 de ancho, imagen 160×115
-//   variant="wide"   → "Exclusivo para ti" (Figma 210:498): 227 de ancho, imagen 227×109
+//   variant="square" → categoría (Figma 210:364): imagen 160×160
+//   variant="wide"   → "Exclusivo para ti" (Figma 210:498): imagen 227×170 (4:3)
+// En Figma las imágenes eran 160×115 y 227×109; se ven muy apaisadas y cortan al atleta, así
+// que se pidió acercarlas al cuadrado. Músculos y @usuario van en Neutral/400 (antes Neutral/500)
+// porque con el gris anterior casi no se leían.
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -14,20 +17,18 @@ import { makeStyles } from '@/theme';
 import { useI18n } from '@/i18n';
 
 const SIZES = {
-  square: { width: 160, imageHeight: 115, title: typography.cardTitleLg },
-  wide: { width: 227, imageHeight: 109, title: typography.cardTitleMd },
+  square: { width: 160, imageHeight: 160, title: typography.cardTitleLg },
+  wide: { width: 227, imageHeight: 170, title: typography.cardTitleMd },
 } as const;
 
 type Props = {
   playlist: PlaylistCardData;
   owner?: PublicProfile;
   variant?: keyof typeof SIZES;
-  /** Por qué se recomienda (solo en "Exclusivo para ti") */
-  reason?: string;
   onPress?: () => void;
 };
 
-export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPress }: Props) {
+export function PlaylistCard({ playlist, owner, variant = 'square', onPress }: Props) {
   const { t } = useI18n();
   const styles = useStyles();
   const size = SIZES[variant];
@@ -36,7 +37,7 @@ export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[playlist.name ?? t.common.playlist, reason].filter(Boolean).join('. ')}
+      accessibilityLabel={playlist.name ?? t.common.playlist}
       onPress={onPress}
       style={({ pressed }) => [{ width: size.width }, styles.card, pressed && styles.pressed]}>
       <View style={[styles.image, { height: size.imageHeight }]}>
@@ -51,11 +52,6 @@ export function PlaylistCard({ playlist, owner, variant = 'square', reason, onPr
             {muscleList(playlist.muscle_groups) || t.common.exercises(playlist.exercise_count ?? 0)}
           </Text>
         </View>
-        {!!reason && (
-          <Text style={styles.reason} numberOfLines={2}>
-            {reason}
-          </Text>
-        )}
         <OwnerTag owner={owner} />
       </View>
     </Pressable>
@@ -69,6 +65,5 @@ const useStyles = makeStyles((colors) => ({
   texts: { gap: 8 },
   titleBlock: { gap: 2 },
   title: { color: colors.neutral50 },
-  subtitle: { ...typography.cardSubtitle, color: colors.neutral500 },
-  reason: { ...typography.bodySmMedium, color: colors.primary300 },
+  subtitle: { ...typography.cardSubtitle, color: colors.neutral400 },
 }));
