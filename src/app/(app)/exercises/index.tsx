@@ -229,7 +229,7 @@ export default function ExerciseBankScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator color={colors.primary500} style={styles.footer} /> : null
+          loadingMore ? <ActivityIndicator color={colors.primary500} style={styles.footer} /> : undefined
         }
         columnWrapperStyle={styles.columns}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 + (picking ? PICK_BAR_HEIGHT : 0) }]}

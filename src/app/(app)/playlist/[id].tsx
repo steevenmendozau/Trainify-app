@@ -2,7 +2,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,7 +37,7 @@ export default function PlaylistDetailScreen() {
   const detail = loaded?.id === id ? loaded.detail : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'save' | 'copy' | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   // "Reintentar" solo sube este contador para que el efecto vuelva a pedir la rutina
   const [attempt, setAttempt] = useState(0);

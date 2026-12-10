@@ -3,7 +3,7 @@
 //   - en estilos:  const useStyles = makeStyles((colors) => ({ … }))  y  const styles = useStyles()
 //   - en props:    const { colors } = useTheme()   (tintColor, placeholderTextColor, degradados…)
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
 import { secureStorage } from '@/lib/secure-storage';
 import { darkColors, lightColors, type Palette } from '@/theme/tokens';
@@ -63,9 +63,10 @@ export function useTheme() {
  *   const useStyles = makeStyles((colors) => ({ root: { backgroundColor: colors.neutral900 } }));
  *   function Pantalla() { const styles = useStyles(); … }
  */
-export function makeStyles<T extends StyleSheet.NamedStyles<T> | StyleSheet.NamedStyles<any>>(
-  factory: (colors: Palette) => T & StyleSheet.NamedStyles<any>,
-) {
+// StyleSheet.NamedStyles desapareció de los tipos de React Native 0.88 (SDK 58): este es su equivalente
+type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
+
+export function makeStyles<T extends NamedStyles>(factory: (colors: Palette) => T) {
   const sheets: Record<Scheme, T> = {
     dark: StyleSheet.create(factory(darkColors)),
     light: StyleSheet.create(factory(lightColors)),

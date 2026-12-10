@@ -5,11 +5,13 @@ import { TabBar } from '@/components/home/tab-bar';
 import { useTheme } from '@/theme';
 import { LanguageScope } from '@/i18n';
 
+// Pantalla inicial de este layout (desde el SDK 58 ya no es la prop initialRouteName del navegador)
+export const unstable_settings = { anchor: 'home' };
+
 export default function AppLayout() {
   const { colors } = useTheme();
   return (
     <Tabs
-      initialRouteName="home"
       tabBar={(props) => <TabBar {...props} />}
       screenLayout={({ children }) => <LanguageScope>{children}</LanguageScope>}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.neutral900 } }}>

@@ -6,7 +6,7 @@
 // Sin récord en la sesión, bold y minimal muestran los minutos entrenados en vez del peso.
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { forwardRef } from 'react';
+import { forwardRef, type ComponentRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 
@@ -31,7 +31,7 @@ const GRADIENT = [RED, '#250009'] as const;
 const CHART_W = 300;
 const CHART_H = 56;
 
-export const AchievementCard = forwardRef<View, Props>(function AchievementCard(
+export const AchievementCard = forwardRef<ComponentRef<typeof View>, Props>(function AchievementCard(
   { achievement, variant, username, photoUrl, dateLabel },
   ref,
 ) {

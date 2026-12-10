@@ -22,7 +22,7 @@ const ICONS: Record<string, { source: number; width: number; height: number }> =
 
 export const TAB_BAR_HEIGHT = 71;
 
-export function TabBar({ state, navigation }: TabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
@@ -36,8 +36,9 @@ export function TabBar({ state, navigation }: TabBarProps) {
           if (!icon) return null;
           const focused = state.index === index;
           const onPress = () => {
-            const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+            // tabPress lo escucha (tabs)/_layout para abrir el editor en vez de la pestaña "+"
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
           };
           const isCreate = route.name === 'create';
 
@@ -53,7 +54,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
               <Image
                 source={icon.source}
                 style={{ width: icon.width, height: icon.height }}
-                // Los SVG inactivos vienen en gris (#575757); el activo se pinta blanco
+                // Inactivos en Neutral/500 y el activo en blanco
                 tintColor={isCreate ? undefined : focused ? colors.neutral50 : colors.neutral500}
               />
             </Pressable>
