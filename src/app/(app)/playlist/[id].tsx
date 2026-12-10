@@ -155,10 +155,16 @@ export default function PlaylistDetailScreen() {
               {summary.name}
             </Text>
             {owner && (
-              <View style={styles.ownerRow}>
+              // Tocar al autor abre su perfil público
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`@${owner.username}`}
+                hitSlop={8}
+                onPress={() => router.push(`/user/${owner.user_id}`)}
+                style={({ pressed }) => [styles.ownerRow, pressed && { opacity: 0.7 }]}>
                 <Avatar name={owner.display_name || owner.username} photoUrl={owner.photo_url} size={20} />
                 <Text style={styles.owner}>@{owner.username}</Text>
-              </View>
+              </Pressable>
             )}
           </View>
 

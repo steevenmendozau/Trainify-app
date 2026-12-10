@@ -9,6 +9,9 @@ export type MyRoutine = Database['public']['Functions']['get_my_routines']['Retu
 export type RecommendedPlaylist = Database['public']['Functions']['recommend_playlists']['Returns'][number];
 export type PublicProfile = Database['public']['Functions']['get_public_profiles']['Returns'][number];
 export type PlaylistStats = Database['public']['Functions']['get_playlist_stats']['Returns'][number];
+export type PlaylistSearchResult = Database['public']['Functions']['search_playlists']['Returns'][number];
+export type UserSearchResult = Database['public']['Functions']['search_users']['Returns'][number];
+export type UserProfileHeader = Database['public']['Functions']['get_user_profile']['Returns'][number];
 
 /** Cabecera que recibe save_playlist (sin id = rutina nueva). */
 export type SavePlaylistHeader = {
@@ -69,6 +72,32 @@ export const playlistRepository = {
       .gt('exercise_count', 0)
       .order('updated_at', { ascending: false })
       .limit(limit);
+  },
+
+  /** Rutinas públicas por nombre, descripción o autor; sin texto, las más guardadas. */
+  searchPlaylists(query: string, limit = 30) {
+    return supabase.rpc('search_playlists', { p_query: query, p_limit: limit });
+  },
+
+  /** Usuarios por @usuario o nombre; sin texto, los que más rutinas públicas tienen. */
+  searchUsers(query: string, limit = 30) {
+    return supabase.rpc('search_users', { p_query: query, p_limit: limit });
+  },
+
+  /** Cabecera del perfil público de un usuario. */
+  userProfile(userId: string) {
+    return supabase.rpc('get_user_profile', { p_user_id: userId }).maybeSingle();
+  },
+
+  /** Rutinas públicas de un usuario, las más recientes primero. */
+  publicByOwner(ownerId: string) {
+    return supabase
+      .from('playlist_summaries')
+      .select('*')
+      .eq('visibility', 'PUBLIC')
+      .eq('owner_id', ownerId)
+      .gt('exercise_count', 0)
+      .order('updated_at', { ascending: false });
   },
 
   publicProfiles(ids: string[]) {

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/home/avatar';
@@ -76,6 +76,14 @@ export default function HomeScreen() {
             <Text style={styles.date}>{formatToday()}</Text>
           </View>
           <View style={styles.headerRight}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.search.open}
+              hitSlop={6}
+              onPress={() => router.push('/search')}
+              style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}>
+              <Image source={require('@/assets/figma/icon-search.svg')} style={styles.searchIcon} tintColor={colors.neutral50} />
+            </Pressable>
             <StreakPill days={data?.streak ?? 0} onPress={() => router.push('/progress')} />
             <Avatar name={name} photoUrl={profile?.photo_url} size={42} />
           </View>
@@ -214,6 +222,18 @@ const useStyles = makeStyles((colors) => ({
   today: { fontFamily: fontFamilies.interBold, fontSize: 18, color: colors.neutral50 },
   date: { fontFamily: fontFamilies.interRegular, fontSize: 15, color: colors.neutral50 },
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  searchButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.neutral800,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  searchIcon: { width: 20, height: 20 },
+  pressed: { opacity: 0.8 },
   loader: { marginTop: 80 },
   error: { margin: spacing.screenX, marginTop: 60, gap: 16, alignItems: 'center' },
   errorText: { ...typography.bodyMdMedium, color: colors.primary300, textAlign: 'center' },

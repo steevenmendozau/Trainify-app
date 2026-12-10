@@ -626,6 +626,46 @@ export type Database = {
           username: string
         }[]
       }
+      get_user_profile: {
+        Args: { p_user_id: string }
+        Returns: {
+          bio: string
+          display_name: string
+          photo_url: string
+          public_playlists: number
+          saves_received: number
+          user_id: string
+          username: string
+        }[]
+      }
+      search_playlists: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          cover_thumb_url: string
+          cover_url: string
+          description: string
+          est_minutes: number
+          exercise_count: number
+          goal: string
+          id: string
+          level: string
+          muscle_groups: string[]
+          name: string
+          owner_id: string
+          saves: number
+        }[]
+      }
+      search_users: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: {
+          bio: string
+          display_name: string
+          photo_url: string
+          public_playlists: number
+          user_id: string
+          username: string
+        }[]
+      }
       get_session_summary: {
         Args: { p_session_id: string }
         Returns: {

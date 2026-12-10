@@ -256,6 +256,8 @@ export const es = {
     rest: 'No se pudo calcular el descanso.',
     findSession: 'No se pudo buscar tu sesión.',
     home: 'No se pudo cargar el inicio.',
+    search: 'No se pudo buscar. Revisa tu conexión.',
+    userProfile: 'No se pudo cargar el perfil.',
   },
   library: {
     title: 'Tu Biblioteca',
@@ -856,6 +858,30 @@ export const es = {
     createSubtitle: 'Arma una rutina nueva o agrega tus propios ejercicios al banco.',
     newRoutine: 'Nueva rutina',
     seeExercises: 'Ver ejercicios',
+  },
+  // Buscador de rutinas y usuarios (se abre con la lupa del Home)
+  search: {
+    title: 'Buscar',
+    open: 'Buscar rutinas o usuarios',
+    tabsLabel: 'Qué buscar',
+    tabs: { playlists: 'Rutinas', users: 'Usuarios' },
+    placeholder: { playlists: 'Nombre, objetivo o autor', users: 'Nombre o @usuario' },
+    suggested: { playlists: 'Las más guardadas', users: 'Creadores destacados' },
+    results: (n: number) => `${n} ${plural(n, 'resultado', 'resultados')}`,
+    empty: (q: string) => `No encontramos nada con “${q}”.`,
+    emptyHint: 'Prueba con otra palabra o revisa cómo está escrita.',
+    saves: (n: number) => `${n} ${plural(n, 'guardado', 'guardados')}`,
+    routines: (n: number) => `${n} ${plural(n, 'rutina pública', 'rutinas públicas')}`,
+    error: 'No se pudo buscar. Revisa tu conexión.',
+  },
+  // Perfil público de otro usuario
+  user: {
+    routines: 'Rutinas públicas',
+    statRoutines: 'Rutinas',
+    statSaves: 'Guardadas por otros',
+    noRoutines: 'Todavía no publicó ninguna rutina.',
+    notFound: 'Este perfil no existe o no es público.',
+    loadError: 'No se pudo cargar el perfil.',
   },
 };
 
