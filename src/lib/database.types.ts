@@ -20,12 +20,17 @@ export type Database = {
       exercises: {
         Row: {
           category: string | null
+          contraindications: string[]
+          demands: string[]
           created_at: string
           description: string | null
           difficulty: string
           equipment: string | null
           external_id: string | null
+          fit_goals: string[]
           id: string
+          impact: string | null
+          intensity: string | null
           media_url: string | null
           media_urls: string[]
           muscle_group: string
@@ -34,16 +39,22 @@ export type Database = {
           owner_id: string | null
           secondary_muscles: string[]
           source: string
+          stress_joints: string[]
           thumbnail_url: string | null
         }
         Insert: {
           category?: string | null
+          contraindications?: string[]
+          demands?: string[]
           created_at?: string
           description?: string | null
           difficulty?: string
           equipment?: string | null
           external_id?: string | null
+          fit_goals?: string[]
           id?: string
+          impact?: string | null
+          intensity?: string | null
           media_url?: string | null
           media_urls?: string[]
           muscle_group: string
@@ -52,16 +63,22 @@ export type Database = {
           owner_id?: string | null
           secondary_muscles?: string[]
           source: string
+          stress_joints?: string[]
           thumbnail_url?: string | null
         }
         Update: {
           category?: string | null
+          contraindications?: string[]
+          demands?: string[]
           created_at?: string
           description?: string | null
           difficulty?: string
           equipment?: string | null
           external_id?: string | null
+          fit_goals?: string[]
           id?: string
+          impact?: string | null
+          intensity?: string | null
           media_url?: string | null
           media_urls?: string[]
           muscle_group?: string
@@ -70,6 +87,7 @@ export type Database = {
           owner_id?: string | null
           secondary_muscles?: string[]
           source?: string
+          stress_joints?: string[]
           thumbnail_url?: string | null
         }
         Relationships: []

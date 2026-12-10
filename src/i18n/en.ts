@@ -822,6 +822,10 @@ export const en: Strings = {
     insights: {
       title: 'Your recommendations this week',
       muscles: 'Muscles to train',
+      considered: 'We took into account',
+      age: (years: number) => `${years} years old`,
+      perWeek: (n: number) => `${n} ${plural(n, 'day', 'days')} a week`,
+      medical: "Trainify doesn't replace medical advice: if in doubt, check with your doctor before training.",
     },
     reasons: {
       levelUp: (level: string) => `To move up to ${level}: your last sessions felt comfortable`,
@@ -830,6 +834,18 @@ export const en: Strings = {
       similar: (name: string) => `Similar to ${name}`,
       goal: (goal: string) => `For your goal: ${goal}`,
       profile: 'Matches your level and equipment',
+      safeInjury: (joint: string) => `No exercises that strain your ${joint}`,
+      safeCondition: (condition: string) => `No exercises advised against for your ${condition}`,
+      lowImpact: {
+        AGE: 'No jumping or impact, better suited to your age',
+        BMI: 'No jumping or impact, easier on your joints',
+        JOINT: 'No jumping or impact, so your injury is not strained',
+      } as Record<string, string>,
+      adapted: 'No exercises that demand a lot of strength, flexibility or balance',
+      schedule: {
+        FULL_BODY: 'Full body: gets more out of fewer training days',
+        FOCUSED: 'Focused on a few muscles: fits your training days',
+      } as Record<string, string>,
     },
     createTitle: 'Create',
     createSubtitle: 'Build a new routine or add your own exercises to the library.',

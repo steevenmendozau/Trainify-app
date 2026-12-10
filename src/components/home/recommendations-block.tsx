@@ -1,15 +1,17 @@
 // Bloque de recomendaciones arriba de "Exclusivo para ti". Reemplaza la frase roja que llevaba cada
 // tarjeta ("No entrenaste pecho esta semana"): los motivos se muestran una sola vez, los músculos
-// pendientes como etiquetas y el resto (subir de nivel, objetivo, rutinas parecidas) como lista.
+// pendientes como etiquetas y el resto (subir de nivel, objetivo, salud, rutinas parecidas) como lista.
+// Abajo, en etiquetas neutras, los datos del perfil que se tuvieron en cuenta (edad, lesiones,
+// condiciones, días por semana) y, si declaró una condición de salud, el aviso médico.
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
-import type { HomeData } from '@/services/home.service';
+import type { Insights } from '@/services/home.service';
 import { radii, spacing, typography } from '@/theme/tokens';
 import { makeStyles, useTheme } from '@/theme';
 import { useI18n } from '@/i18n';
 
-export function RecommendationsBlock({ insights }: { insights: HomeData['insights'] }) {
+export function RecommendationsBlock({ insights }: { insights: Insights }) {
   const { t } = useI18n();
   const styles = useStyles();
   const { colors } = useTheme();
@@ -42,6 +44,21 @@ export function RecommendationsBlock({ insights }: { insights: HomeData['insight
             <Text style={styles.noteText}>{note}</Text>
           </View>
         ))}
+
+        {insights.considered.length > 0 && (
+          <View style={[styles.group, styles.divider]}>
+            <Text style={styles.label}>{t.home.insights.considered}</Text>
+            <View style={styles.chips}>
+              {insights.considered.map((c) => (
+                <View key={c} style={styles.chipNeutral}>
+                  <Text style={styles.chipNeutralText}>{c}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {insights.medical && <Text style={styles.medical}>{t.home.insights.medical}</Text>}
       </View>
     </View>
   );
@@ -72,6 +89,15 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.primary500,
   },
   chipText: { ...typography.bodySmMedium, color: colors.onPrimarySoft },
+  divider: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle },
+  chipNeutral: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 99,
+    backgroundColor: colors.neutral700,
+  },
+  chipNeutralText: { ...typography.bodySmRegular, color: colors.neutral200 },
+  medical: { ...typography.bodySmRegular, fontSize: 11, lineHeight: 15, color: colors.neutral500 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.primary500 },
   noteText: { ...typography.bodySmRegular, color: colors.neutral400, flex: 1 },

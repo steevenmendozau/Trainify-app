@@ -827,6 +827,10 @@ export const es = {
     insights: {
       title: 'Tus recomendaciones de la semana',
       muscles: 'Músculos por entrenar',
+      considered: 'Tomamos en cuenta',
+      age: (years: number) => `${years} años`,
+      perWeek: (n: number) => `${n} ${plural(n, 'día', 'días')} por semana`,
+      medical: 'Trainify no reemplaza la indicación de un médico: ante cualquier duda, consulta antes de entrenar.',
     },
     reasons: {
       levelUp: (level: string) => `Para subir a ${level}: tus últimas sesiones fueron cómodas`,
@@ -835,6 +839,18 @@ export const es = {
       similar: (name: string) => `Parecida a ${name}`,
       goal: (goal: string) => `Para tu objetivo: ${goal}`,
       profile: 'Acorde a tu nivel y equipamiento',
+      safeInjury: (joint: string) => `Sin ejercicios que carguen tu ${joint}`,
+      safeCondition: (condition: string) => `Sin ejercicios desaconsejados por tu ${condition}`,
+      lowImpact: {
+        AGE: 'Sin saltos ni impacto, recomendable a tu edad',
+        BMI: 'Sin saltos ni impacto, más amable con tus articulaciones',
+        JOINT: 'Sin saltos ni impacto, para no forzar tu lesión',
+      } as Record<string, string>,
+      adapted: 'Sin ejercicios que exijan mucha fuerza, flexibilidad o equilibrio',
+      schedule: {
+        FULL_BODY: 'Cuerpo completo: rinde más si entrenas pocos días',
+        FOCUSED: 'Enfocada en pocos músculos: encaja con tus días de entrenamiento',
+      } as Record<string, string>,
     },
     createTitle: 'Crear',
     createSubtitle: 'Arma una rutina nueva o agrega tus propios ejercicios al banco.',
