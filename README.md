@@ -40,3 +40,8 @@ Hanken Grotesk (botones), Special Gothic Expanded One (logo).
 
 > **Clash Grotesk** tiene licencia ITF FFL (Fontshare): se puede incrustar en la app, pero no
 > redistribuir en repositorios públicos. Si este repo es público, no subas `assets/fonts/*.ttf`.
+
+## Documentación
+
+Toda la documentación del proyecto (actas, SRS, diagramas, prototipo, plan de pruebas y los manuales de usuario,
+técnico y de despliegue) está en [`docs/`](docs/). El SQL de la base de datos está en [`supabase/`](supabase/).
