@@ -17,7 +17,6 @@ import { StreakPill } from '@/components/home/streak-pill';
 import { TAB_BAR_HEIGHT } from '@/components/home/tab-bar';
 import { Button } from '@/components/ui/button';
 import { formatToday } from '@/lib/labels';
-import { notify } from '@/lib/notify';
 import { useAuth } from '@/providers/auth-provider';
 import { homeService, type HomeData } from '@/services/home.service';
 import { fontFamilies, spacing, typography } from '@/theme/tokens';
@@ -25,8 +24,8 @@ import { makeStyles, useTheme } from '@/theme';
 import { strings, useI18n } from '@/i18n';
 
 const openPlaylist = (id: string | null) => id && router.push(`/playlist/${id}`);
-// Las pantallas de categorías y "ver todo" llegan con la Biblioteca
-const comingSoon = () => notify(strings().common.comingSoon, strings().home.listSoon);
+// "Ver categorías" y "Ver todo" abren la lista completa de esa sección
+const explore = (section: string) => () => router.push({ pathname: '/explore', params: { section } });
 
 export default function HomeScreen() {
   const { t } = useI18n();
@@ -110,7 +109,7 @@ export default function HomeScreen() {
             </Section>
 
             {data.category && (
-              <Section title={data.category.label} action={t.home.seeCategories} onAction={comingSoon}>
+              <Section title={data.category.label} action={t.home.seeCategories} onAction={explore(data.category.goal)}>
                 <Carousel gap={16}>
                   {data.category.items.map((p) => (
                     <PlaylistCard key={p.id} playlist={p} owner={data.owners[p.owner_id!]} onPress={() => openPlaylist(p.id)} />
@@ -120,7 +119,7 @@ export default function HomeScreen() {
             )}
 
             {data.forYou.length > 0 && (
-              <Section title={t.home.forYou} action={t.home.seeCategories} onAction={comingSoon}>
+              <Section title={t.home.forYou} action={t.home.seeAll} onAction={explore('for-you')}>
                 <RecommendationsBlock insights={data.insights} />
                 <Carousel gap={14}>
                   {data.forYou.map((p) => (
@@ -137,7 +136,7 @@ export default function HomeScreen() {
             )}
 
             {data.community.length > 0 && (
-              <Section title={t.home.community} action={t.home.seeAll} onAction={comingSoon}>
+              <Section title={t.home.community} action={t.home.seeAll} onAction={explore('community')}>
                 <View style={styles.list}>
                   {data.community.map((p) => (
                     <PlaylistRow

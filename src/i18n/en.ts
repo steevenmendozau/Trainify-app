@@ -820,7 +820,6 @@ export const en: Strings = {
     openRoutine: (name: string, inProgress: boolean) => `${inProgress ? 'Continue' : 'Open'} ${name}`,
     play: (name: string) => `Play ${name}`,
     streak: (days: number) => `${days}-day streak. See your achievements`,
-    listSoon: 'The full list is coming with the Library.',
     insights: {
       title: 'Your recommendations this week',
       muscles: 'Muscles to train',
@@ -875,5 +874,10 @@ export const en: Strings = {
     noRoutines: "Hasn't published any routines yet.",
     notFound: "This profile doesn't exist or isn't public.",
     loadError: "Couldn't load the profile.",
+  },
+  explore: {
+    forYou: 'For you',
+    community: 'Community',
+    empty: 'No routines in this section yet.',
   },
 };

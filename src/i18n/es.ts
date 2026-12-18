@@ -825,7 +825,6 @@ export const es = {
     openRoutine: (name: string, inProgress: boolean) => `${inProgress ? 'Continuar' : 'Abrir'} ${name}`,
     play: (name: string) => `Reproducir ${name}`,
     streak: (days: number) => `Racha de ${days} ${plural(days, 'día', 'días')}. Ver tus logros`,
-    listSoon: 'Esta lista completa llegará con la Biblioteca.',
     insights: {
       title: 'Tus recomendaciones de la semana',
       muscles: 'Músculos por entrenar',
@@ -882,6 +881,12 @@ export const es = {
     noRoutines: 'Todavía no publicó ninguna rutina.',
     notFound: 'Este perfil no existe o no es público.',
     loadError: 'No se pudo cargar el perfil.',
+  },
+  // Lista completa de una sección del Home
+  explore: {
+    forYou: 'Para ti',
+    community: 'Comunidad',
+    empty: 'Todavía no hay rutinas en esta sección.',
   },
 };
 
